@@ -202,6 +202,36 @@ details.plate>summary:focus-visible{outline:2px solid var(--accent);outline-offs
 .note{font-size:12.5px;color:var(--txt3);margin-top:12px;line-height:1.5}
 .foot{margin-top:40px;border-top:1px solid var(--line);padding-top:14px;font-size:12.5px;color:var(--txt3);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
 @media(prefers-reduced-motion:no-preference){.plate,.card{transition:background .2s,border-color .2s}}
+/* Event result: the approved event period is independent of the cash cut-off. */
+#event-result .plate{min-width:0}
+#event-result [data-help]{display:inline-block}
+#event-result [data-help]::after{content:'?';display:inline-block;border:1px solid currentColor;border-radius:50%;text-align:center;width:12px;line-height:12px;font-size:9px;vertical-align:1px}
+#event-result .event-intro{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+#event-result h3{font-size:19px;line-height:1.25;letter-spacing:-.02em;font-weight:600;margin:0}
+#event-result .event-key{font-size:clamp(28px,3vw,42px);line-height:1.18;white-space:nowrap;letter-spacing:-.04em;color:var(--accent);font-weight:700;margin:8px 0}
+#event-result .event-numbers{display:flex;gap:12px 24px;flex-wrap:wrap;margin:17px 0}
+#event-result .event-numbers b{display:block;font-size:19px;font-variant-numeric:tabular-nums}
+#event-result .event-numbers span{display:block;color:var(--txt3);font-size:12.5px}
+#event-result table{margin-top:16px}
+#event-result td:not(:first-child){white-space:nowrap;padding-left:10px}
+#event-result td:first-child,#event-result th:first-child{text-align:left}
+#event-result .event-mix{display:flex;gap:3px;margin:12px 0 14px;overflow:hidden;border-radius:4px;height:9px}
+#event-result .event-tone-0{background:var(--accent)}
+#event-result .event-tone-1{background:var(--txt2)}
+#event-result .event-tone-2{background:var(--line2)}
+#event-result .event-dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:8px}
+#event-result .event-row{display:grid;grid-template-columns:1fr auto auto;align-items:baseline;gap:12px;font-size:14px;padding:8px 0;font-variant-numeric:tabular-nums}
+#event-result .event-row small{min-width:44px;text-align:right;color:var(--txt3)}
+@media(max-width:560px){
+ #event-result .plate{padding:16px 14px}
+ #event-result table,#event-result .event-row{font-size:12px}
+ #event-result th{font-size:10px;letter-spacing:.03em}
+ #event-result td:not(:first-child){padding-left:5px}
+ #event-result .event-numbers{gap:12px}
+ #event-result .event-numbers b{font-size:17px}
+ #event-result .event-row{gap:6px}
+ #event-result .event-dot{margin-right:5px}
+}
 </style>
 <style>
 #loader{display:flex;align-items:center;gap:14px;padding:60px 0;color:var(--txt3)}
@@ -281,7 +311,22 @@ function render(D){
   const cash=num(K.cash_calc), free=num(K.cash_free), oblig=num(K.oblig_total);
   const gp=num(K.gross_plan), gf=num(K.gross_fact), ptd=num(K.plan_todate_gross), ep=num(K.ebitda_plan), ef=num(K.ebitda_fact), etd=num(K.plan_todate_ebitda);
   const pct=(a,b)=>b?Math.max(0,Math.min(100,a/b*100)):0;
-  const evT=num(K.ev_next_target), evC=num(K.ev_next_collected), evI=num(K.ev_next_invoiced);
+  const eventPercent=(a,b=1)=>{
+    const x=num(a),y=num(b);
+    return x==null||!y?'—':(100*x/y).toLocaleString('ru-RU',{minimumFractionDigits:1,maximumFractionDigits:1})+' %';
+  };
+  const deltaEvent=num(K.ev_last_contrib)-num(K.ev_last_contrib_plan);
+  const eventDelta=num(K.ev_last_contrib_plan)==null?'Нет плана':fmtR(Math.abs(deltaEvent))+' ₽ '+(deltaEvent>=0?'сверх плана':'до плана');
+  const eventMetrics=[
+    ['Выручка с НДС','gross'],['Выручка без НДС','net'],
+    ['Прямые расходы','cost'],['Вклад','contrib'],['Маржа','margin']
+  ].map(([label,key])=>{
+    const fmt=key==='margin'?eventPercent:fmtR;
+    return `<tr class="${key==='contrib'?'total':''}"><td>${label}</td><td>${fmt(K['ev_last_'+key+'_plan'])}</td><td class="b">${fmt(K['ev_last_'+key])}</td></tr>`;
+  }).join('');
+  const eventMix=[['Гости',K.ev_last_guests_gross],['Разборы',K.ev_last_razbor_gross],['Оргвзносы',K.ev_last_org_gross]];
+  const eventBars=eventMix.map(([,amount],i)=>`<i class="event-tone-${i}" style="flex:${Math.max(0,num(amount)||0)}"></i>`).join('');
+  const eventRows=eventMix.map(([label,amount],i)=>`<div class="event-row"><span><i class="event-dot event-tone-${i}"></i>${label}</span><b>${fmtR(amount)} ₽</b><small>${eventPercent(amount,K.ev_last_gross)}</small></div>`).join('');
   const dec=fm+3>12; // если три месяца вперёд выходят за год — PS уже пусты
 
   const oblRows=[1,2,3,4].map(i=>`<div class="row"><span class="lbl">${esc(K['oblig_'+i+'_label'])}</span><span class="val">${num(K['oblig_'+i])?'−'+fmtR(K['oblig_'+i]):'0'}</span></div>`).join('');
@@ -294,7 +339,6 @@ function render(D){
   const sched=months.map(m=>{const items=D.PS.filter(p=>p.m===m); const tot=items.reduce((s,p)=>s+p.amount,0);
     return `<div class="month"><div class="mh"><span class="kick">${MONTHS_FULL[m-1]||m}</span><span class="big num" style="font-size:20px">${fmtM(tot)}</span></div>${items.map(p=>`<div class="li${/Новые/.test(p.name)?' muted':''}"><span>${esc(p.name)}</span><span class="num">${fmtR(p.amount)}</span></div>`).join('')}</div>`;}).join('') || '<div class="empty">Платежей по графику нет</div>';
 
-  const chans=D.CH.filter(c=>c.inv>0||c.col>0).map(c=>`<div class="row"><span class="lbl">${esc(c.ch)}</span><span class="val">${c.inv>0?fmtM(c.inv)+' в счетах':''}${c.inv>0&&c.col>0?' · ':''}${c.col>0?fmtM(c.col)+' собрано':''}</span></div>`).join('');
 
   // Сдвиг недели: дельта текущего среза к последней закрытой неделе (ключи wk_*)
   const prev=dat(K.wk_prev_date), hasWk=prev&&num(K.wk_n)>0;
@@ -430,23 +474,32 @@ ${D.W.length&&!hasFlow?`<section class="screen" id="weekly"><h2><span class="kic
   </div>
 </section>
 
-<section class="screen"><h2><span class="kick">${sec(D.W.length&&!hasFlow?5:4)}</span>События</h2>
+<section class="screen" id="event-result" aria-labelledby="event-heading">
+  <h2 id="event-heading"><span class="kick">${sec(D.W.length&&!hasFlow?5:4)}</span>Итоги мастермайнда</h2>
   <div class="grid g-hero">
-    <div class="plate"><span class="kick acc">${esc(K.ev_next_title)} · ${esc(K.ev_next_dates)} · ${fmtR(K.ev_next_days)} дней</span>
-      <div class="grid g3" style="margin-top:14px">
-        <div><div class="mini" data-help="ev_target">Цель</div><div class="big num">${fmtM(evT)}</div><div class="mini">${fmtR(K.ev_next_guests_target)} гостей · ${fmtR(K.ev_next_razbor_target)} разбора · ${fmtR(K.ev_next_org_target)} взносов</div></div>
-        <div><div class="mini" data-help="ev_collected">Собрано</div><div class="big num acc">${fmtM(evC)}</div><div class="mini">${fmtR(K.ev_next_people)} чел.${num(K.ev_next_repeat_people)!=null?` · <span data-help="ev_repeat">повторных ${fmtR(K.ev_next_repeat_people)}, новых ${fmtR(K.ev_next_new_people)}</span>`:''}</div></div>
-        <div><div class="mini" data-help="ev_invoiced">В счетах, не оплачено</div><div class="big num">${fmtM(evI)}</div><div class="mini">${fmtR(K.ev_next_invoices_n)} счетов · ${fmtR(K.ev_next_invoiced_people)} человек${num(K.ev_next_inv_repeat_people)!=null?` · повторных ${fmtR(K.ev_next_inv_repeat_people)}, новых ${fmtR(K.ev_next_inv_new_people)}`:''}</div></div></div>
-      <div class="bar"><i style="width:${pct(evC,evT)}%"></i><b style="left:${pct(evC+evI,evT)}%"></b></div>
-      <div class="legend"><span><i style="background:var(--bar-fact)"></i>собрано ${Math.round(pct(evC,evT))} %</span><span><i style="background:var(--accent)"></i>с учётом счетов ${Math.round(pct(evC+evI,evT))} %</span></div>
-      <div style="margin-top:14px">${chans||'<div class="empty">Счетов по каналам пока нет</div>'}</div>
-      <div class="row"><span class="lbl" data-help="ev_contrib">Прогноз вклада события при цели</span><span class="val">${fmtM(K.ev_next_contrib_plan)}</span></div></div>
-    <div class="card soft"><span class="kick" data-help="ev_last">${esc(K.ev_last_title)} · итог</span>
-      <div class="big num">${fmtM(K.ev_last_contrib)}</div><div class="m2" style="margin-top:4px">маржинальный вклад · ${fmtPct(K.ev_last_margin)} от net</div>
-      <div class="row" style="margin-top:10px"><span class="lbl">Выручка gross</span><span class="val">${fmtM(K.ev_last_gross)}</span></div>
-      <div class="row"><span class="lbl">Участников</span><span class="val">${fmtR(K.ev_last_people)} · ${fmtR(K.ev_last_razbor)} разборов</span></div>
-      <div class="row"><span class="lbl">Прямые расходы</span><span class="val">${fmtM(K.ev_last_cost)}</span></div>
-      <div class="note">Полный разбор события — в таблице, лист ЮЭ_ММ.</div></div>
+    <div class="plate">
+      <div class="event-intro"><h3>${esc(K.ev_last_title)}</h3><span class="mini">${esc(K.ev_last_dates)}</span></div>
+      <span class="kick" data-help="ev_last">Маржинальный вклад</span>
+      <div class="event-key num">${fmtR(K.ev_last_contrib)} ₽</div>
+      <div class="mini">${eventDelta} · ${eventPercent(K.ev_last_contrib,K.ev_last_contrib_plan)} плана</div>
+      <table aria-label="План и факт мастермайнда в рублях">
+        <thead><tr><th>Показатель</th><th>План, ₽</th><th>Факт, ₽</th></tr></thead>
+        <tbody>${eventMetrics}</tbody>
+      </table>
+    </div>
+    <div class="plate">
+      <span class="kick acc" data-help="ev_collected">Выручка с НДС</span>
+      <div class="big num" style="margin:10px 0 6px">${fmtR(K.ev_last_gross)} ₽</div>
+      <div class="mini">${eventPercent(K.ev_last_gross,K.ev_last_gross_plan)} плана · после возвратов</div>
+      <div class="event-mix" aria-hidden="true">${eventBars}</div>
+      ${eventRows}
+      <div class="event-numbers">
+        <div><b>${eventPercent(K.ev_last_margin)}</b><span>маржа</span></div>
+        <div><b>${fmtR(K.ev_last_people)}</b><span>участников</span></div>
+        <div><b>${fmtR(K.ev_last_razbor)}</b><span>платных разборов</span></div>
+      </div>
+      <div class="note">Расчёт на ${esc(K.ev_last_asof)}. Учтены оплаты за выезд независимо от месяца поступления. Комиссии за продажи предварительные.</div>
+    </div>
   </div>
 </section>
 <footer class="foot"><span>Источник — финмодель фонда, лист WEB · ${esc(K.feed_version)}</span><span>Внутренний отчёт Фонда</span></footer>`;
@@ -574,12 +627,8 @@ const HELP={
  sched:['Платежи по графику','Ожидаемые оплаты подписки на три ближайших месяца по договорам. Уже оплаченное в текущем месяце здесь тоже показано — график, не дебиторка.','Из графика платежей по клиентам с флагом «в плане».','лист «Клиенты», график; фид PS'],
  pipeline:['В счёте, не оплачено','Счета на акселерацию, выставленные, но не оплаченные. Денег ещё нет.','Ведётся вручную по своду отдела продаж.','ключ aks_pipeline_text'],
  rec_earned:['Отработано · признание','Сколько из полученных денег фонд уже отработал (признал выручкой) по акту бухгалтерии — против всего, что пришло по акселерации за год.','Срез признания от бухгалтерии на последнюю отчётную дату.','лист «Признание»; ключи rec_earned_ytd, aks_cash_ytd'],
- ev_target:['Цель события','Сколько должно собрать событие: гости × чек + разборы × чек + орг. взносы резидентов.','Параметры — в модели 2026.','ключи ev_next_target, ev_next_*_target'],
- ev_collected:['Собрано','Деньги, уже пришедшие за событие: полные оплаты и предоплаты.','Сумма оплат по реестру ММ с признаком «дек».','реестр ММ; ключ ev_next_collected'],
- ev_repeat:['Повторные и новые','Повторный — участник, который уже был на прошлом мастермайнде и оплатил этот; новый — на событии фонда впервые. Показатель силы сообщества и качества холодных продаж.','По реестру ММ: совпадение плательщика с оплаченными участниками прошлых событий.','реестр ММ, колонка «Повторно / новый»; ключи ev_next_repeat_*'],
- ev_invoiced:['В счетах, не оплачено','Выставленные счета за событие без оплаты, включая остатки по предоплатам. Это ожидания, не деньги.','Сумма счетов − оплачено по реестру ММ.','ключ ev_next_invoiced'],
- ev_contrib:['Вклад события при цели','Сколько событие принесёт фонду после прямых расходов, если цель будет выполнена.','Цель без НДС − смета прямых расходов.','лист «ЮЭ_ММ»; ключ ev_next_contrib_plan'],
- ev_last:['Итог прошлого события','Фактический результат августовского мастермайнда: выручка, участники, прямые расходы, вклад.','По кассе и смете события.','лист «ЮЭ_ММ»; ключи ev_last_*'],
+ ev_collected:['Выручка события','Оплаты за конкретный выезд во всех каналах и месяцах с учётом возвратов. В месячной кассе каждая оплата остаётся на дате движения денег.','Гости, разборы и организационные взносы.','Финрезультат ММ_Декабрь · строки 5–8'],
+ ev_last:['Маржинальный вклад','Вклад мастермайнда до налога на прибыль. Постоянные расходы команды и трекеров учитываются в общей модели.','Из выручки без НДС вычитаем прямые расходы. Маржа равна вкладу, делённому на выручку без НДС.','Финрезультат ММ_Декабрь · строки 9–15'],
 };
 function help(){
   const pop=document.createElement('div'); pop.id='pop'; pop.setAttribute('role','tooltip'); document.body.appendChild(pop);
