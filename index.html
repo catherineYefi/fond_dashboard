@@ -258,7 +258,7 @@ function load(rows){
     else if(t==='CL') CL.push({name:r[1],co:r[2],st:r[3],tariff:r[4],tracker:r[5],note:r[6]});
     else if(t==='PS'){const a=num(r[3]); if(a>0) PS.push({name:r[1],m:num(r[2]),amount:a});}
     else if(t==='CH') CH.push({ch:r[1],inv:num(r[2])||0,col:num(r[3])||0});
-    else if(t==='W'){const from=dat(r[1]); if(from) W.push({from,to:dat(r[2]),cash:num(r[3]),rev:num(r[4]),aks:num(r[5]),mm:num(r[6]),exp:num(r[7]),ebitda:num(r[8]),drev:num(r[9]),debitda:num(r[10]),dcash:num(r[11]),cur:String(r[12]||'').trim()==='cur',inn:num(r[13]),out:num(r[14]),tax:num(r[15]),nsales:num(r[16]),payers:String(r[17]||'').trim(),sales:num(r[18]),aksNew:num(r[19]),aksCur:num(r[20]),mm:num(r[21])});} }
+    else if(t==='W'){const from=dat(r[1]); if(from) W.push({from,to:dat(r[2]),cash:num(r[3]),rev:num(r[4]),aks:num(r[5]),mmYtd:num(r[6]),exp:num(r[7]),ebitda:num(r[8]),drev:num(r[9]),debitda:num(r[10]),dcash:num(r[11]),cur:String(r[12]||'').trim()==='cur',inn:num(r[13]),out:num(r[14]),tax:num(r[15]),nsales:num(r[16]),payers:String(r[17]||'').trim(),sales:num(r[18]),aksNew:num(r[19]),aksCur:num(r[20]),mm:num(r[21])});} }
   W.sort((a,b)=>a.from-b.from||(a.cur?1:-1));
   return {K,M,CL,PS,CH,W};
 }
@@ -449,7 +449,7 @@ ${D.W.length&&!hasFlow?`<section class="screen" id="weekly"><h2><span class="kic
       <div class="note">Полный разбор события — в таблице, лист ЮЭ_ММ.</div></div>
   </div>
 </section>
-<footer class="foot"><span>Источник — финмодель фонда, лист WEB · ${esc(K.feed_version)}</span><span>Доступ — только команда фонда</span></footer>`;
+<footer class="foot"><span>Источник — финмодель фонда, лист WEB · ${esc(K.feed_version)}</span><span>Внутренний отчёт Фонда</span></footer>`;
   document.getElementById('loader').style.display='none'; app.style.display='';
   theme(); chart(D); weekly(D); if(hasFlow) flow(D); help();
 }
@@ -505,7 +505,7 @@ function weekly(D){
     const w=W[sel], p=W[sel-1]; const ref=p?`к ${fmtD(p.to)}`:'';
     cards.innerHTML=`
       <div class="wkcard acc"><span class="kick">Касса${w.cur?' · на '+fmtD(w.to):' · на '+fmtD(w.to)}</span><div class="v num">${fmtR(w.cash)}<small>₽</small></div><div class="dl">${dl(d(sel,'cash'),'за неделю '+ref)}</div></div>
-      <div class="wkcard"><span class="kick">Выручка gross · с начала года</span><div class="v num">${fmtM(w.rev)}</div><div class="dl">${dl(d(sel,'rev'),'за неделю')}${w.aks!=null?` · акселерация ${fmtM(w.aks)}${w.mm!=null?', ММ '+fmtM(w.mm):''}`:''}</div></div>
+      <div class="wkcard"><span class="kick">Выручка gross · с начала года</span><div class="v num">${fmtM(w.rev)}</div><div class="dl">${dl(d(sel,'rev'),'за неделю')}${w.aks!=null?` · акселерация ${fmtM(w.aks)}${w.mmYtd!=null?', ММ '+fmtM(w.mmYtd):''}`:''}</div></div>
       <div class="wkcard"><span class="kick">EBITDA · с начала года</span><div class="v num">${fmtM(w.ebitda)}</div><div class="dl">${dl(d(sel,'ebitda'),'за неделю')}${w.exp!=null?` · расходы ${fmtM(w.exp)}`:''}</div></div>`;
     lbl.textContent=wkLabel(w); bPrev.disabled=sel===0; bNext.disabled=sel===W.length-1; bNow.disabled=sel===W.length-1;
     const cnt=W.filter(x=>!x.cur).length, first=W[0];
