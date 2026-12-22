@@ -232,6 +232,37 @@ details.plate>summary:focus-visible{outline:2px solid var(--accent);outline-offs
  #event-result .event-row{gap:6px}
  #event-result .event-dot{margin-right:5px}
 }
+
+/* Portfolio and rolling monthly schedule */
+#portfolio,#payments{min-width:0;scroll-margin-top:18px}
+#portfolio .pc-caption,#portfolio summary{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600}
+#portfolio .pc-caption{margin:16px 0 10px}
+#portfolio .pc-pair{display:grid;grid-template-columns:1fr 2fr;gap:10px}
+#portfolio .pc-pair>div{display:flex;flex-direction:column;min-width:0}
+#portfolio .pc-pair .clients{flex:1}
+#payments .sched{margin-bottom:16px}
+@media(max-width:850px){#portfolio .pc-pair{grid-template-columns:minmax(0,1fr);gap:0}}
+#portfolio .num{color:var(--accent);font-size:13px}
+#portfolio .clients{grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));margin:0 0 14px}
+#portfolio .cl{min-width:0;overflow-wrap:anywhere}
+#portfolio .cl .d{line-height:1.45}
+#portfolio .pc-fold{border-top:1px solid var(--line)}
+#portfolio summary{cursor:pointer;list-style:none;padding:12px 0;color:var(--txt2)}
+#portfolio summary::-webkit-details-marker{display:none}
+#portfolio summary:after{content:'+';margin-left:auto;font:18px var(--mono)}
+#portfolio details[open]>summary:after{content:'−'}
+#portfolio summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#payments .sched{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}
+#payments .mh{flex-wrap:wrap;gap:4px;margin-bottom:10px}
+#payments .mh .big{font-size:20px}
+#payments .li{white-space:normal;align-items:baseline;gap:6px;overflow-wrap:anywhere}
+#payments .li .num{white-space:nowrap}
+#payments .li small{display:block;color:var(--txt3);font-size:11.5px}
+#payments .pc-est{font-size:12px;color:var(--accent);padding:12px 0 6px}
+#payments .pc-est~.li{color:var(--txt2)}
+#payments .pc-note{font-size:13px;color:var(--txt3);margin:8px 0 0}
+@media(max-width:850px){#payments .sched{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){#payments .row{flex-wrap:wrap;gap:6px}#payments .row .val{white-space:normal}}
 </style>
 <style>
 #loader{display:flex;align-items:center;gap:14px;padding:60px 0;color:var(--txt3)}
@@ -286,7 +317,7 @@ function load(rows){
     if(t==='K') K[r[1]]=r[2];
     else if(t==='M') M.push({m:num(r[1]),rp:num(r[2]),rf:num(r[3]),ep:num(r[4]),ef:num(r[5]),ap:num(r[6]),af:num(r[7]),mp:num(r[8]),mf:num(r[9])});
     else if(t==='CL') CL.push({name:r[1],co:r[2],st:r[3],tariff:r[4],tracker:r[5],note:r[6]});
-    else if(t==='PS'){const a=num(r[3]); if(a>0) PS.push({name:r[1],m:num(r[2]),amount:a});}
+    else if(t==='PS'||t==='PX'){const a=num(r[3]); if(a>0&&r[1]) PS.push({name:r[1],m:num(r[2]),amount:a,year:num(r[4]),kind:r[5]||'plan'});}
     else if(t==='CH') CH.push({ch:r[1],inv:num(r[2])||0,col:num(r[3])||0});
     else if(t==='W'){const from=dat(r[1]); if(from) W.push({from,to:dat(r[2]),cash:num(r[3]),rev:num(r[4]),aks:num(r[5]),mmYtd:num(r[6]),exp:num(r[7]),ebitda:num(r[8]),drev:num(r[9]),debitda:num(r[10]),dcash:num(r[11]),cur:String(r[12]||'').trim()==='cur',inn:num(r[13]),out:num(r[14]),tax:num(r[15]),nsales:num(r[16]),payers:String(r[17]||'').trim(),sales:num(r[18]),aksNew:num(r[19]),aksCur:num(r[20]),mm:num(r[21])});} }
   W.sort((a,b)=>a.from-b.from||(a.cur?1:-1));
@@ -327,18 +358,55 @@ function render(D){
   const eventMix=[['Гости',K.ev_last_guests_gross],['Разборы',K.ev_last_razbor_gross],['Оргвзносы',K.ev_last_org_gross]];
   const eventBars=eventMix.map(([,amount],i)=>`<i class="event-tone-${i}" style="flex:${Math.max(0,num(amount)||0)}"></i>`).join('');
   const eventRows=eventMix.map(([label,amount],i)=>`<div class="event-row"><span><i class="event-dot event-tone-${i}"></i>${label}</span><b>${fmtR(amount)} ₽</b><small>${eventPercent(amount,K.ev_last_gross)}</small></div>`).join('');
-  const dec=fm+3>12; // если три месяца вперёд выходят за год — PS уже пусты
 
   const oblRows=[1,2,3,4].map(i=>`<div class="row"><span class="lbl">${esc(K['oblig_'+i+'_label'])}</span><span class="val">${num(K['oblig_'+i])?'−'+fmtR(K['oblig_'+i]):'0'}</span></div>`).join('');
 
-  const clients=D.CL.map(c=>{const [f,a]=ST[c.st]||['',''];
-    const d=[c.tariff,c.tracker,c.note].filter(Boolean).map(esc).join(' · ');
-    return `<div class="cl"><div class="n"><i class="st ${f} ${a}"></i>${esc(c.name)}${c.co?' · '+esc(c.co):''}</div><div class="d">${d}</div></div>`;}).join('');
-
-  const months=[...new Set(D.PS.map(p=>p.m))].sort((a,b)=>a-b).slice(0,3);
-  const sched=months.map(m=>{const items=D.PS.filter(p=>p.m===m); const tot=items.reduce((s,p)=>s+p.amount,0);
-    return `<div class="month"><div class="mh"><span class="kick">${MONTHS_FULL[m-1]||m}</span><span class="big num" style="font-size:20px">${fmtM(tot)}</span></div>${items.map(p=>`<div class="li${/Новые/.test(p.name)?' muted':''}"><span>${esc(p.name)}</span><span class="num">${fmtR(p.amount)}</span></div>`).join('')}</div>`;}).join('') || '<div class="empty">Платежей по графику нет</div>';
-
+  const cards=rows=>rows.map(c=>{
+    const [f,a]=ST[c.st]||['half','acc'];
+    const d=[c.tariff,c.tracker].filter(Boolean).map(esc).join(' · ');
+    return `<div class="cl"><div class="n"><i class="st ${f} ${a}"></i>${esc(c.name)}${c.co?' · '+esc(c.co):''}</div>${d?'<div class="d">'+d+'</div>':''}<div class="d">${esc(c.note||'')}</div></div>`;
+  }).join('');
+  const group=(label,statuses,fold=false,id='')=>{
+    const rows=D.CL.filter(c=>statuses.includes(c.st));
+    if(!rows.length) return '';
+    const caption=`<span>${label}</span><b class="num">${rows.length}</b>`;
+    const body=`<div class="clients">${cards(rows)}</div>`;
+    return fold?`<details id="${id}" class="pc-fold"><summary>${caption}</summary>${body}</details>`:`<div class="pc-caption">${caption}</div>${body}`;
+  };
+  const clients=group('Рублёвая подписка',['pay'])+
+    group('Сделки без подписки',['deal'])+
+    '<div class="pc-pair"><div>'+group('Опцион',['option'])+'</div><div>'+group('Новые · выставлен счёт',['invoice'])+'</div></div>'+
+    group('Валютный контур',['fx'],true,'portfolio-fx')+
+    group('На паузе',['nosub'],true,'portfolio-hold')+
+    group('Архив · выбывшие',['out'],true,'portfolio-archive');
+  const calendar=new Intl.DateTimeFormat('en-US',{timeZone:'Europe/Moscow',year:'numeric',month:'numeric'});
+  function moscowMonth(){
+    const parts=calendar.formatToParts(new Date());
+    const field=k=>Number(parts.find(p=>p.type===k).value);
+    return field('year')*12+field('month')-1;
+  }
+  function paymentMonths(base){
+    return [0,1,2].map(i=>{
+      const m=(base+i)%12+1,y=Math.floor((base+i)/12);
+      const items=D.PS.filter(p=>p.m===m&&p.year===y);
+      const sum=rows=>rows.reduce((s,p)=>s+p.amount,0);
+      const planned=items.filter(p=>p.kind!=='estimate'),est=items.filter(p=>p.kind==='estimate');
+      const labels={paid:'оплачено',review:'пересчёт',invoice:'счёт',contract:'по договору'};
+      const list=rows=>rows.map(p=>`<div class="li"><span>${esc(p.name)}${labels[p.kind]?'<small>'+labels[p.kind]+'</small>':''}</span><span class="num">${fmtR(p.amount)}</span></div>`).join('');
+      const head=`<div class="mh"><span class="kick">${MONTHS_FULL[m-1]} ${y}</span><span class="big num">${items.length?fmtM(sum(items)):'—'}</span></div>`;
+      const split=est.length?`<div class="pc-est">Из них прогноз · ${fmtM(sum(est))}</div>${list(est)}`:'';
+      return `<div class="month">${head}${items.length?list(planned)+split:'<div class="note">График пока не заполнен</div>'}</div>`;
+    }).join('');
+  }
+  let currentMonth=moscowMonth();
+  const sched=paymentMonths(currentMonth);
+  function refreshCalendar(){
+    const next=moscowMonth();
+    if(currentMonth!==next){
+      currentMonth=next;
+      document.querySelector('#payments .sched').innerHTML=paymentMonths(next);
+    }
+  }
 
   // Сдвиг недели: дельта текущего среза к последней закрытой неделе (ключи wk_*)
   const prev=dat(K.wk_prev_date), hasWk=prev&&num(K.wk_n)>0;
@@ -460,16 +528,16 @@ ${D.W.length&&!hasFlow?`<section class="screen" id="weekly"><h2><span class="kic
 
 <section class="screen"><h2><span class="kick">${sec(D.W.length&&!hasFlow?4:3)}</span>Акселерация — двигатель подписки</h2>
   <div class="grid g4">
-    <div class="card"><span class="kick acc" data-help="aks_active">В акселерации</span><div class="big num acc">${fmtR(K.aks_clients_active)}</div><div class="mini">платят в рублях ${fmtR(K.aks_clients_paying)}${num(K.aks_clients_active)>num(K.aks_clients_paying)?' · валютный контур '+(num(K.aks_clients_active)-num(K.aks_clients_paying)):''}</div></div>
-    <div class="card"><span class="kick" data-help="aks_sub">Подписка в месяц · gross</span><div class="big num">${fmtM(K.aks_sub_month_gross)}</div><div class="mini">${fmtM(K.aks_sub_month_net)} без НДС</div></div>
-    <div class="card"><span class="kick" data-help="aks_contrib">Вклад после трекеров и ЦК</span><div class="big num">${fmtM(K.aks_contrib)}</div><div class="mini">фикс команды ${fmtM(K.aks_fixed)}<span class="delta dim">${sign(K.aks_result)} в месяц без ММ</span></div></div>
-    <div class="card"><span class="kick" data-help="aks_be">Безубыточность без ММ</span><div class="big num">${fmtR(K.aks_be_clients)} <small style="font-size:14px;font-weight:500;color:var(--txt3)">клиентов</small></div><div class="mini">${esc(K.aks_short_text)}${K.aks_pipeline_text?`<span class="delta">в счёте: ${esc(String(K.aks_pipeline_text).split(' ')[0])}</span>`:''}</div></div>
+    <div class="card"><span class="kick acc" data-help="aks_active">В акселерации</span><div class="big num acc">${fmtR(K.aks_clients_active)}</div><div class="mini">рублёвых подписок ${fmtR(K.aks_clients_paying)}${num(K.aks_clients_active)>num(K.aks_clients_paying)?' · валютный контур '+(num(K.aks_clients_active)-num(K.aks_clients_paying)):''}</div></div>
+    <div class="card"><span class="kick" data-help="aks_sub">Подписка · модель в месяц</span><div class="big num">${fmtM(K.aks_sub_month_gross)}</div><div class="mini">${fmtM(K.aks_sub_month_net)} без НДС</div></div>
+    <div class="card"><span class="kick" data-help="aks_contrib">Вклад по модели после трекеров и ЦК</span><div class="big num">${fmtM(K.aks_contrib)}</div><div class="mini">фикс команды ${fmtM(K.aks_fixed)}<span class="delta dim">${sign(K.aks_result)} в месяц без ММ</span></div></div>
+    <div class="card"><span class="kick" data-help="aks_be">Безубыточность без ММ</span><div class="big num">${fmtR(K.aks_be_clients)} <small style="font-size:14px;font-weight:500;color:var(--txt3)">клиентов</small></div><div class="mini">${num(K.aks_clients_active)<num(K.aks_be_clients)?"до порога · "+fmtR(K.aks_be_clients-K.aks_clients_active):"сверх порога · "+fmtR(K.aks_clients_active-K.aks_be_clients)}</div></div>
   </div>
   <div class="grid" style="margin-top:14px;grid-template-columns:1fr">
-    <div class="plate"><span class="kick" data-help="portfolio">Портфель · кто платит, кто в сделке</span><div class="clients" style="margin-top:12px">${clients}</div></div>
-    <div class="plate"><span class="kick" data-help="sched">Платежи ближайших 90 дней · по графику</span>
+    <div class="plate" id="portfolio"><span class="kick" data-help="portfolio">Портфель · кто платит, кто в сделке</span>${clients}</div>
+    <div class="plate" id="payments"><span class="kick" data-help="sched">Ближайшие платежи · три месяца</span>
+      <p class="pc-note">План по клиентам, включая оплаченные суммы. Прогноз выделен отдельно и входит в итог месяца.</p>
       <div class="sched" style="margin-top:12px">${sched}</div>
-      ${K.aks_pipeline_text?`<div class="row" style="margin-top:14px"><span class="lbl" data-help="pipeline"><i class="st half acc"></i>В счёте, не оплачено</span><span class="val" style="white-space:normal;text-align:right">${esc(K.aks_pipeline_text)}</span></div>`:''}
       <div class="row"><span class="lbl" data-help="rec_earned">Отработано клиентам · признание</span><span class="val">${fmtM(K.rec_earned_ytd)} из ${fmtM(K.aks_cash_ytd)}</span></div></div>
   </div>
 </section>
@@ -504,6 +572,9 @@ ${D.W.length&&!hasFlow?`<section class="screen" id="weekly"><h2><span class="kic
 </section>
 <footer class="foot"><span>Источник — финмодель фонда, лист WEB · ${esc(K.feed_version)}</span><span>Внутренний отчёт Фонда</span></footer>`;
   document.getElementById('loader').style.display='none'; app.style.display='';
+  setInterval(refreshCalendar,60000);
+  document.addEventListener('visibilitychange',refreshCalendar);
+  if(location.hash==='#portfolio'||location.hash==='#payments') requestAnimationFrame(()=>document.querySelector(location.hash)?.scrollIntoView());
   theme(); chart(D); weekly(D); if(hasFlow) flow(D); help();
 }
 
@@ -619,13 +690,12 @@ const HELP={
  traj:['Траектория года','Нарастающим итогом: факт (сплошная), план (пунктир), прогноз до конца года. Точка А — где мы сейчас, точка Б — цель года.','Помесячные план и факт из P&L, суммируются с января.','фид M'],
  wk_dyn:['Динамика по неделям','Рабочий блок для команды: касса, выручка и EBITDA по неделям, сдвиг на любую неделю назад.','Разность нарастающих итогов между соседними воскресеньями.','лист «Недели»; фид W'],
  wk_chart:['График недель','Столбики — приращение за неделю; выбранная неделя — медная; контур — текущая, незакрытая.','','лист «Недели»'],
- aks_active:['В акселерации','Компании, которые платят подписку сейчас, включая валютный контур (оплата на иностранное юрлицо). Компании на стадии сделки и опциона сюда не входят.','Счёт по списку портфеля со статусом «платит» или «валютный контур».','ключ aks_clients_active; лист «Контур»'],
- aks_sub:['Подписка в месяц','Месячная выручка акселерации при текущем составе платящих: тарифы ÷ 12.','Сумма месячных тарифов платящих компаний, с НДС и без.','Контур!D102; ключ aks_sub_month_gross'],
+ aks_active:['В акселерации','Рублёвые подписки и отдельный валютный контур. Количество клиентов не подтверждает получение денег.','В расчёт входят только статусы pay и fx.','Портфель и график · CL'],
+ aks_sub:['Подписка по модели','Сценарий из листа «Контур». Фактический состав портфеля показан отдельно.','Сумма месячных тарифов, с НДС и без.','Контур · D102 и D104'],
  aks_contrib:['Вклад после трекеров и ЦК','Что остаётся от подписки после оплаты трекеров и центра компетенций — до фикса команды.','Подписка без НДС − трекеры − ЦК. Ниже — фикс команды в месяц и результат.','лист «Контур»; ключи aks_contrib, aks_fixed, aks_result'],
  aks_be:['Безубыточность без ММ','Сколько платящих компаний нужно, чтобы подписка покрывала всю команду без выручки от мастермайндов.','Фикс команды ÷ вклад одной компании, округлено вверх.','Контур!D119; ключ aks_be_clients'],
- portfolio:['Портфель','Все компании фонда и их статус: ● платит, ◐ сделка / опцион / валютный контур, ○ вышел.','Ведётся вручную в финмодели.','фид CL'],
- sched:['Платежи по графику','Ожидаемые оплаты подписки на три ближайших месяца по договорам. Уже оплаченное в текущем месяце здесь тоже показано — график, не дебиторка.','Из графика платежей по клиентам с флагом «в плане».','лист «Клиенты», график; фид PS'],
- pipeline:['В счёте, не оплачено','Счета на акселерацию, выставленные, но не оплаченные. Денег ещё нет.','Ведётся вручную по своду отдела продаж.','ключ aks_pipeline_text'],
+ portfolio:['Портфель','Сделки действующих подписчиков указаны на их карточках. Счета до старта, валютный контур, пауза и архив выделены отдельно.','У компании одна карточка. Выбывшие не входят в число подписчиков.','Портфель и график · CL'],
+ sched:['План по клиентам','Текущий месяц и два следующих по Москве. Включены уже оплаченные суммы и счета по месяцу платежа. Общая цель продаж сюда не входит.','Предварительные суммы выделены отдельно. Пустой месяц означает, что график ещё не внесён.','Портфель и график · PS и PX'],
  rec_earned:['Отработано · признание','Сколько из полученных денег фонд уже отработал (признал выручкой) по акту бухгалтерии — против всего, что пришло по акселерации за год.','Срез признания от бухгалтерии на последнюю отчётную дату.','лист «Признание»; ключи rec_earned_ytd, aks_cash_ytd'],
  ev_collected:['Выручка события','Оплаты за конкретный выезд во всех каналах и месяцах с учётом возвратов. В месячной кассе каждая оплата остаётся на дате движения денег.','Гости, разборы и организационные взносы.','Финрезультат ММ_Декабрь · строки 5–8'],
  ev_last:['Маржинальный вклад','Вклад мастермайнда до налога на прибыль. Постоянные расходы команды и трекеров учитываются в общей модели.','Из выручки без НДС вычитаем прямые расходы. Маржа равна вкладу, делённому на выручку без НДС.','Финрезультат ММ_Декабрь · строки 9–15'],
