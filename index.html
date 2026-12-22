@@ -205,7 +205,7 @@ details.plate>summary:focus-visible{outline:2px solid var(--accent);outline-offs
 /* Event result: the approved event period is independent of the cash cut-off. */
 #event-result .plate{min-width:0}
 #event-result [data-help]{display:inline-block}
-#event-result [data-help]::after{content:'?';display:inline-block;border:1px solid currentColor;border-radius:50%;text-align:center;width:12px;line-height:12px;font-size:9px;vertical-align:1px}
+#portfolio [data-help]::after,#payments [data-help]::after,#event-result [data-help]::after{content:'?';display:inline-block;border:1px solid currentColor;border-radius:50%;text-align:center;width:12px;line-height:12px;font-size:9px;vertical-align:1px}
 #event-result .event-intro{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;margin-bottom:20px}
 #event-result h3{font-size:19px;line-height:1.25;letter-spacing:-.02em;font-weight:600;margin:0}
 #event-result .event-key{font-size:clamp(28px,3vw,42px);line-height:1.18;white-space:nowrap;letter-spacing:-.04em;color:var(--accent);font-weight:700;margin:8px 0}
@@ -235,23 +235,64 @@ details.plate>summary:focus-visible{outline:2px solid var(--accent);outline-offs
 
 /* Portfolio and rolling monthly schedule */
 #portfolio,#payments{min-width:0;scroll-margin-top:18px}
-#portfolio .pc-caption,#portfolio summary{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600}
-#portfolio .pc-caption{margin:16px 0 10px}
-#portfolio .pc-pair{display:grid;grid-template-columns:1fr 2fr;gap:10px}
-#portfolio .pc-pair>div{display:flex;flex-direction:column;min-width:0}
-#portfolio .pc-pair .clients{flex:1}
-#payments .sched{margin-bottom:16px}
-@media(max-width:850px){#portfolio .pc-pair{grid-template-columns:minmax(0,1fr);gap:0}}
-#portfolio .num{color:var(--accent);font-size:13px}
-#portfolio .clients{grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));margin:0 0 14px}
-#portfolio .cl{min-width:0;overflow-wrap:anywhere}
-#portfolio .cl .d{line-height:1.45}
-#portfolio .pc-fold{border-top:1px solid var(--line)}
-#portfolio summary{cursor:pointer;list-style:none;padding:12px 0;color:var(--txt2)}
+#portfolio{padding-top:16px}
+#portfolio .pc-top,#portfolio .pc-search,#portfolio .pc-tabs,#portfolio button,#portfolio .pc-archive>summary{display:flex;align-items:center}
+#portfolio .pc-top{justify-content:space-between;gap:12px;flex-wrap:wrap}
+#portfolio .pc-top .kick{background:transparent;border:none;border-bottom:1px dotted var(--txt3);padding:4px 0;font-size:13px;color:var(--txt2)}
+#portfolio .pc-search{gap:8px;padding:0 12px;min-height:39px;width:255px;max-width:100%;border:1px solid var(--line2);border-radius:10px;color:var(--txt3)}
+#portfolio .pc-search svg{width:17px;flex:none}
+#portfolio input{color:var(--txt);background:none;border:none;min-width:0;width:100%;outline:none;font:14px var(--sans)}
+#portfolio input::placeholder{color:var(--txt3)}
+#portfolio .pc-tabs{gap:6px;flex-wrap:wrap;margin:14px 0}
+#portfolio .pc-tabs button{gap:8px;border:1px solid transparent;background:transparent;font:500 14px var(--sans);color:var(--txt2);padding:8px 12px;cursor:pointer;border-radius:9px;min-height:40px}
+#portfolio button span,#portfolio .pc-archive>summary span{font:12px var(--mono);color:var(--txt3)}
+#portfolio .pc-tabs button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent);font-weight:600}
+#portfolio .pc-tabs button[aria-pressed="true"] span{color:inherit}
+#portfolio summary{list-style:none;cursor:pointer}
 #portfolio summary::-webkit-details-marker{display:none}
-#portfolio summary:after{content:'+';margin-left:auto;font:18px var(--mono)}
-#portfolio details[open]>summary:after{content:'−'}
-#portfolio summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#portfolio .pc-client summary,#portfolio .pc-head{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1.65fr) minmax(150px,.73fr) 16px;align-items:center;gap:20px;padding:10px 12px}
+#portfolio .pc-head{background:var(--surface2);color:var(--txt3);font:11px var(--mono);border-radius:7px;letter-spacing:.045em;text-transform:uppercase}
+#portfolio .pc-head span:last-child,#portfolio .pc-pay{text-align:right}
+#portfolio .pc-client{border-bottom:1px solid var(--line)}
+#portfolio .pc-client b{font-size:15px;display:block;font-weight:570;line-height:1.35}
+#portfolio .pc-person,#portfolio .pc-note{overflow-wrap:anywhere}
+#portfolio small{display:block;margin-top:3px;color:var(--txt3);font-size:12.5px;line-height:1.35}
+#portfolio .pc-note,#portfolio .pc-state,#portfolio .pc-mobile-note{font-size:13.5px;line-height:1.45;color:var(--txt2)}
+#portfolio .pc-pay b{white-space:nowrap}
+#portfolio .pc-pay .pc-paid{color:var(--ok)}
+#portfolio .pc-pay .pc-estimate,#portfolio .pc-pay .pc-invoice,#portfolio .pc-pay .pc-review{color:var(--accent)}
+#portfolio .pc-client svg{width:16px;color:var(--txt3)}
+#portfolio .pc-client[open] svg{transform:rotate(180deg);color:var(--accent)}
+#portfolio .pc-client[open]{background:var(--surface3);border-radius:9px}
+#portfolio .pc-more{display:flex;align-items:start;gap:16px 32px;flex-wrap:wrap;padding:4px 12px 16px}
+#portfolio .pc-more strong{font-size:14px;font-weight:520;display:block;margin-top:4px}
+#portfolio .pc-mobile-note{display:none}
+#portfolio .pc-archive>summary{gap:10px;color:var(--txt2);padding:16px 12px 0;font-size:14px;font-weight:550}
+#portfolio .pc-archive>summary:after{content:'+';margin-left:auto;color:var(--txt3);font:20px var(--mono)}
+#portfolio .pc-archive[open]>summary{padding-bottom:14px}
+#portfolio .pc-archive[open]>summary:after{content:'−'}
+#portfolio .pc-found:not(:empty){font-size:14px;margin:12px 0;color:var(--txt2)}
+#portfolio button:focus-visible,#portfolio summary:focus-visible,#portfolio .pc-search:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+@media(hover:hover){#portfolio button:hover,#portfolio .pc-client summary:hover{background:var(--surface2);border-radius:8px}}
+@media(max-width:780px){
+ #portfolio{padding:16px 14px}
+ #portfolio .pc-head,#portfolio .pc-client summary{grid-template-columns:minmax(0,1fr) auto 14px;padding:12px 4px;gap:10px}
+ #portfolio .pc-note,#portfolio .pc-head,#portfolio .pc-desktop-status{display:none}
+ #portfolio .pc-mobile-note{display:block;flex-basis:100%;overflow-wrap:anywhere}
+ #portfolio .pc-more{padding:4px 8px 14px;gap:10px 18px}
+ #portfolio .pc-tabs{margin:12px 0 4px;gap:4px}
+ #portfolio .pc-tabs button{padding:6px 9px;min-height:42px;font-size:13px;gap:6px}
+ #portfolio .pc-archive>summary{padding:14px 4px 0}
+ #portfolio .pc-client b{font-size:14px}
+ #portfolio .pc-client small{font-size:12px}
+}
+@media(max-width:535px){
+ #portfolio .pc-search{width:100%;min-height:42px}
+ #portfolio input{font-size:16px}
+ #portfolio .pc-tabs button{flex-grow:1;justify-content:center;background:var(--surface3)}
+ #portfolio .pc-pay{max-width:120px}
+}
+#payments .sched{margin-bottom:16px}
 #payments .sched{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}
 #payments .mh{flex-wrap:wrap;gap:4px;margin-bottom:10px}
 #payments .mh .big{font-size:20px}
@@ -333,7 +374,6 @@ const fmtD=d=>d?String(d.getUTCDate()).padStart(2,'0')+'.'+String(d.getUTCMonth(
 const wkLabel=w=>w?(w.cur?fmtD(w.from)+'–'+fmtD(w.to)+' · текущая':fmtD(w.from)+'–'+fmtD(w.to)):'—';
 const MONTHS=['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
 const MONTHS_FULL=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
-const ST={pay:['full',''],fx:['half','acc'],deal:['half','acc'],option:['half','acc'],out:['',''],nosub:['','']};
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 // ---------- рендер ----------
@@ -361,24 +401,70 @@ function render(D){
 
   const oblRows=[1,2,3,4].map(i=>`<div class="row"><span class="lbl">${esc(K['oblig_'+i+'_label'])}</span><span class="val">${num(K['oblig_'+i])?'−'+fmtR(K['oblig_'+i]):'0'}</span></div>`).join('');
 
-  const cards=rows=>rows.map(c=>{
-    const [f,a]=ST[c.st]||['half','acc'];
-    const d=[c.tariff,c.tracker].filter(Boolean).map(esc).join(' · ');
-    return `<div class="cl"><div class="n"><i class="st ${f} ${a}"></i>${esc(c.name)}${c.co?' · '+esc(c.co):''}</div>${d?'<div class="d">'+d+'</div>':''}<div class="d">${esc(c.note||'')}</div></div>`;
-  }).join('');
-  const group=(label,statuses,fold=false,id='')=>{
-    const rows=D.CL.filter(c=>statuses.includes(c.st));
-    if(!rows.length) return '';
-    const caption=`<span>${label}</span><b class="num">${rows.length}</b>`;
-    const body=`<div class="clients">${cards(rows)}</div>`;
-    return fold?`<details id="${id}" class="pc-fold"><summary>${caption}</summary>${body}</details>`:`<div class="pc-caption">${caption}</div>${body}`;
-  };
-  const clients=group('Рублёвая подписка',['pay'])+
-    group('Сделки без подписки',['deal'])+
-    '<div class="pc-pair"><div>'+group('Опцион',['option'])+'</div><div>'+group('Новые · выставлен счёт',['invoice'])+'</div></div>'+
-    group('Валютный контур',['fx'],true,'portfolio-fx')+
-    group('На паузе',['nosub'],true,'portfolio-hold')+
-    group('Архив · выбывшие',['out'],true,'portfolio-archive');
+  const clients=`
+    <div class="pc-top">
+      <button type="button" class="kick pc-title" data-help="portfolio" aria-label="Портфель клиентов. Как читать раздел">Портфель клиентов</button>
+      <label class="pc-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
+        <input type="search" placeholder="Компания или фамилия" aria-label="Найти клиента во всех разделах" autocomplete="off">
+      </label>
+    </div>
+    <div class="pc-tabs" role="group" aria-label="Статус клиента"></div>
+    <div class="pc-found" role="status"></div>
+    <div class="pc-list"></div>
+    <details id="portfolio-archive" class="pc-archive"><summary></summary><div></div></details>`;
+  function initPortfolio(){
+    const root=document.getElementById('portfolio'),find=s=>root.querySelector(s);
+    const tabs=find('.pc-tabs'),input=find('input'),list=find('.pc-list'),hint=find('.pc-found'),archive=find('.pc-archive');
+    const groups={pay:'Подписка',invoice:'Новые счета',deal:'Сделки',option:'Опцион',fx:'Валютные',nosub:'Пауза',out:'Архив'};
+    const statuses=Object.keys(groups).filter(k=>k!=='out'&&D.CL.some(c=>c.st===k));
+    let active=statuses[0]||'pay';
+    const normal=v=>String(v||'').toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/[^a-zа-я0-9]/g,'');
+    const name=c=>c.co||c.name;
+    const entries=D.CL.filter(c=>c.name&&Object.hasOwn(groups,c.st)).sort((a,b)=>name(a).localeCompare(name(b),'ru'));
+    const kinds={paid:'Оплачено',invoice:'Счёт',estimate:'Прогноз',plan:'План',contract:'По договору',review:'Пересчёт'};
+    const period=p=>p.year*12+p.m-1;
+    const month=p=>MONTHS_FULL[p.m-1].toLowerCase();
+    function clientRow(c,search){
+      const items=['out','nosub'].includes(c.st)?[]:D.PS.filter(p=>p.name===c.name&&period(p)>=currentMonth&&period(p)<currentMonth+3).sort((a,b)=>period(a)-period(b));
+      const p=items[0];
+      const line=p?`<b class="num">${fmtR(p.amount)} ₽</b><small class="pc-${esc(p.kind)}">${kinds[p.kind]||'План'} · ${month(p)}</small>`:`<span class="pc-state">${esc(({out:'Выбыл',nosub:'Пауза',option:'Опцион',deal:'В сделке',fx:'Валютный контур'})[c.st]||'Нет графика')}</span>`;
+      const meta=[c.tariff&&['Тариф',c.tariff],c.tracker&&['Трекер',c.tracker]].filter(Boolean);
+      const detail=meta.map(([key,val])=>`<div><small>${key}</small><strong>${esc(val)}</strong></div>`).join('');
+      const months=items.map(x=>`<div><small>${MONTHS_FULL[x.m-1]} ${x.year} · ${kinds[x.kind]||'План'}</small><strong class="num">${fmtR(x.amount)} ₽</strong></div>`).join('');
+      return `<details class="pc-client"><summary>
+        <span class="pc-person"><b>${esc(name(c))}</b><small>${[c.co&&c.name,search&&groups[c.st]].filter(Boolean).map(esc).join(' · ')}</small></span>
+        <span class="pc-note">${esc(c.note||'—')}</span>
+        <span class="pc-pay">${line}</span>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>
+      </summary>
+      <div class="pc-more"><div class="pc-mobile-note">${esc(c.note||groups[c.st])}</div>${detail+months||'<div class="pc-desktop-status">'+esc(groups[c.st])+'</div>'}</div></details>`;
+    }
+    const smallLabel=k=>k==='invoice'?'Счета':groups[k];
+    tabs.innerHTML=statuses.map(k=>`<button type="button" data-group="${k}" aria-controls="pc-rows">${smallLabel(k)}<span>${entries.filter(c=>c.st===k).length}</span></button>`).join('');
+    list.id='pc-rows';
+    function draw(){
+      const query=normal(input.value),search=!!query;
+      tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(!search&&b.dataset.group===active)));
+      const filtered=entries.filter(c=>!query||normal(c.name).includes(query)||normal(c.co).includes(query));
+      const rows=filtered.filter(c=>c.st!=='out'&&(search||c.st===active));
+      const old=filtered.filter(c=>c.st==='out');
+      const money=search||['pay','invoice'].includes(active);
+      const header=`<div class="pc-head"><span>Компания / клиент</span><span>Статус и оплата</span><span>${money?'По графику':'Статус'}</span></div>`;
+      hint.textContent=!search?'':filtered.length?'По всем разделам · '+filtered.length:'Ничего не найдено. Проверьте фамилию или название компании.';
+      list.innerHTML=rows.length?header+rows.map(c=>clientRow(c,search)).join(''):'';
+      archive.hidden=!old.length;
+      archive.open=search&&!!old.length;
+      archive.querySelector('summary').innerHTML=`Архив · выбывшие <span>${old.length}</span>`;
+      archive.querySelector('div').innerHTML=old.map(c=>clientRow(c,search)).join('');
+    }
+    input.addEventListener('input',draw);
+    tabs.addEventListener('click',ev=>{
+      const button=ev.target.closest('button'); if(!button)return;
+      input.value='';active=button.dataset.group;draw();
+    });
+    draw();
+    return draw;
+  }
   const calendar=new Intl.DateTimeFormat('en-US',{timeZone:'Europe/Moscow',year:'numeric',month:'numeric'});
   function moscowMonth(){
     const parts=calendar.formatToParts(new Date());
@@ -404,6 +490,7 @@ function render(D){
     const next=moscowMonth();
     if(currentMonth!==next){
       currentMonth=next;
+      drawPortfolio();
       document.querySelector('#payments .sched').innerHTML=paymentMonths(next);
     }
   }
@@ -534,7 +621,7 @@ ${D.W.length&&!hasFlow?`<section class="screen" id="weekly"><h2><span class="kic
     <div class="card"><span class="kick" data-help="aks_be">Безубыточность без ММ</span><div class="big num">${fmtR(K.aks_be_clients)} <small style="font-size:14px;font-weight:500;color:var(--txt3)">клиентов</small></div><div class="mini">${num(K.aks_clients_active)<num(K.aks_be_clients)?"до порога · "+fmtR(K.aks_be_clients-K.aks_clients_active):"сверх порога · "+fmtR(K.aks_clients_active-K.aks_be_clients)}</div></div>
   </div>
   <div class="grid" style="margin-top:14px;grid-template-columns:1fr">
-    <div class="plate" id="portfolio"><span class="kick" data-help="portfolio">Портфель · кто платит, кто в сделке</span>${clients}</div>
+    <div class="plate" id="portfolio">${clients}</div>
     <div class="plate" id="payments"><span class="kick" data-help="sched">Ближайшие платежи · три месяца</span>
       <p class="pc-note">План по клиентам, включая оплаченные суммы. Прогноз выделен отдельно и входит в итог месяца.</p>
       <div class="sched" style="margin-top:12px">${sched}</div>
@@ -572,6 +659,7 @@ ${D.W.length&&!hasFlow?`<section class="screen" id="weekly"><h2><span class="kic
 </section>
 <footer class="foot"><span>Источник — финмодель фонда, лист WEB · ${esc(K.feed_version)}</span><span>Внутренний отчёт Фонда</span></footer>`;
   document.getElementById('loader').style.display='none'; app.style.display='';
+  const drawPortfolio=initPortfolio();
   setInterval(refreshCalendar,60000);
   document.addEventListener('visibilitychange',refreshCalendar);
   if(location.hash==='#portfolio'||location.hash==='#payments') requestAnimationFrame(()=>document.querySelector(location.hash)?.scrollIntoView());
@@ -694,7 +782,7 @@ const HELP={
  aks_sub:['Подписка по модели','Сценарий из листа «Контур». Фактический состав портфеля показан отдельно.','Сумма месячных тарифов, с НДС и без.','Контур · D102 и D104'],
  aks_contrib:['Вклад после трекеров и ЦК','Что остаётся от подписки после оплаты трекеров и центра компетенций — до фикса команды.','Подписка без НДС − трекеры − ЦК. Ниже — фикс команды в месяц и результат.','лист «Контур»; ключи aks_contrib, aks_fixed, aks_result'],
  aks_be:['Безубыточность без ММ','Сколько платящих компаний нужно, чтобы подписка покрывала всю команду без выручки от мастермайндов.','Фикс команды ÷ вклад одной компании, округлено вверх.','Контур!D119; ключ aks_be_clients'],
- portfolio:['Портфель','Сделки действующих подписчиков указаны на их карточках. Счета до старта, валютный контур, пауза и архив выделены отдельно.','У компании одна карточка. Выбывшие не входят в число подписчиков.','Портфель и график · CL'],
+ portfolio:['Портфель клиентов','Выберите статус или найдите компанию по названию и фамилии. Нажмите на строку, чтобы увидеть тариф, трекера и график за три месяца.','Справа показана первая сумма в окне графика, включая уже оплаченные взносы. Суммы к пересчёту остаются в графике платежей.','Портфель и график · CL, PS и PX'],
  sched:['План по клиентам','Текущий месяц и два следующих по Москве. Включены уже оплаченные суммы и счета по месяцу платежа. Общая цель продаж сюда не входит.','Предварительные суммы выделены отдельно. Пустой месяц означает, что график ещё не внесён.','Портфель и график · PS и PX'],
  rec_earned:['Отработано · признание','Сколько из полученных денег фонд уже отработал (признал выручкой) по акту бухгалтерии — против всего, что пришло по акселерации за год.','Срез признания от бухгалтерии на последнюю отчётную дату.','лист «Признание»; ключи rec_earned_ytd, aks_cash_ytd'],
  ev_collected:['Выручка события','Оплаты за конкретный выезд во всех каналах и месяцах с учётом возвратов. В месячной кассе каждая оплата остаётся на дате движения денег.','Гости, разборы и организационные взносы.','Финрезультат ММ_Декабрь · строки 5–8'],
