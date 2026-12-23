@@ -377,6 +377,20 @@ const MONTHS_FULL=['Январь','Февраль','Март','Апрель','М
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 // ---------- рендер ----------
+function weeklyCash(K){
+  const values=['auto_in','auto_out','auto_returns','auto_balance','auto_review','auto_terms'].map(k=>num(K[k]));
+  if(!K.auto_period || !K.auto_asof || values.some(n=>n==null)) return '';
+  const [income,out,refund,balance,review,terms]=values;
+  const parts=String(K.auto_asof).split('.').map(Number);
+  const age=(Date.now()-Date.UTC(parts[2],parts[1]-1,parts[0]))/86400000;
+  const status=age>8?'Срез устарел':K.auto_status;
+  const cards=[['Поступления',income,'до возвратов'],['Выплаты',out,'подтверждено'],['Изменение кассы',income-out-refund,'возвраты '+fmtR(refund)+' ₽'],['Расчётный остаток',balance,'на '+K.auto_asof]];
+  return '<section id="weekly-cash" aria-label="Еженедельная сверка" style="margin-bottom:30px">'+
+    '<div style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:12px"><strong>Деньги за неделю · '+esc(K.auto_period)+'</strong>'+
+    '<span class="mini">'+esc(status)+' · на сверке '+fmtR(review)+' · проверить сроки '+fmtR(terms)+'</span></div>'+
+    '<div class="grid g4">'+cards.map(([label,n,hint],i)=>'<div class="card"><span class="kick">'+label+'</span><div class="big num'+(i===3?' acc':'')+'" style="font-size:clamp(21px,2.15vw,30px);overflow-wrap:anywhere">'+fmtR(n)+' ₽</div><div class="mini" style="margin-top:6px">'+esc(hint)+'</div></div>').join('')+'</div>'+
+    '<div class="mini" style="margin-top:10px">Среда — вторник · Спорные операции исключены. Ниже — модель 2026, '+esc(K.asof_label)+'.</div></section>';
+}
 function render(D){
   const K=D.K, fm=num(K.feed_month)||9;
   const cash=num(K.cash_calc), free=num(K.cash_free), oblig=num(K.oblig_total);
@@ -505,14 +519,14 @@ function render(D){
   app.innerHTML=`
 <header class="top">
   <div class="brand"><span class="logo"><span class="a"></span><span class="l"></span><span class="b"></span></span>
-    <div><h1>Финансы фонда</h1><div class="sub">${esc(K.asof_label)} · план 2026 · фид ${esc(K.feed_version)}</div></div></div>
+    <div><h1>Финансы фонда</h1><div class="sub">${K.auto_asof?("Кассовая сверка по "+esc(K.auto_asof)):esc(K.asof_label)} · план 2026</div></div></div>
   <div class="controls"><button class="chip" id="theme" type="button">Светлая тема</button></div>
 </header>
-
-${hasFlow?`<section class="screen" id="flow"><h2><span class="kick">01</span>Неделя — деньги</h2>
+${weeklyCash(K)}
+${hasFlow?`<section class="screen" id="flow"><h2><span class="kick">01</span>Недели модели · ${esc(K.asof_label)}</h2>
   <div class="plate">
     <div class="ph"><span class="kick" id="flowKick" data-help="flow_week"></span>
-      <div class="seg" role="group" aria-label="Период"><button type="button" data-f="closed" aria-pressed="true">Закрытая неделя</button><button type="button" data-f="cur" aria-pressed="false">Эта неделя</button></div></div>
+      <div class="seg" role="group" aria-label="Период"><button type="button" data-f="closed" aria-pressed="true">Закрытая неделя</button><button type="button" data-f="cur" aria-pressed="false">На дату модели</button></div></div>
     <div class="grid g4 flow" style="margin-top:14px" id="flowCards"></div>
     <div class="grid flow2" style="margin-top:14px">
       <div class="card soft payers"><span class="kick" data-help="flow_payers">Кто заплатил</span><div id="flowPayers" style="margin-top:6px"></div></div>
