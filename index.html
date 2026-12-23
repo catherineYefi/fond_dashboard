@@ -304,24 +304,33 @@ details.plate>summary:focus-visible{outline:2px solid var(--accent);outline-offs
 #payments .pc-note{font-size:13px;color:var(--txt3);margin:8px 0 0}
 @media(max-width:850px){#payments .sched{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){#payments .row{flex-wrap:wrap;gap:6px}#payments .row .val{white-space:normal}}
-.yrBreak{display:none}@media(max-width:580px){.yrBreak{display:block;font-size:10px;color:var(--txt3);font-weight:400}}.yearPair{display:grid;grid-template-columns: minmax(0, .85fr) minmax(0, 1.3fr);gap:14px}.yearPair .mini{margin-top:13px;line-height:1.5}.yearPair .scroll{overflow:auto}.yearPair table{width:100%;font-size:14px;margin-top:12px}.yearPair td,.yearPair th{white-space:nowrap;padding:10px 5px}.yearPair th{font-size:12px}.yearPair .plate{min-width:0}@media(max-width:1130px){.yearPair{grid-template-columns:minmax(0,1fr)}}@media(max-width:580px){.yearPair .plate{padding:14px}.yearPair .plate:last-child th:nth-child(2),.yearPair .plate:last-child td:nth-child(2),.yearPair .plate:last-child th:nth-child(3),.yearPair .plate:last-child td:nth-child(3){display:none}.yearPair table{font-size:12.5px}.yearPair th{font-size:11px}.yearPair td,.yearPair th{padding:9px 4px}.yearPair td:first-child,.yearPair th:first-child{position:sticky;left:0;background:var(--panel,var(--bg))}}/* Weekly reconciliation, immediately after the historical weeks */
-#flow:has(+ #weekly-cash){margin-bottom:14px}
-#weekly-cash{padding:0;scroll-margin-top:16px}
-#weekly-cash>summary{display:grid;grid-template-columns:minmax(0,1fr) auto 30px;gap:16px;padding:16px 22px;border-radius:var(--r-plate);color:var(--txt)}
-#weekly-cash .cash-title{display:flex;align-items:baseline;gap:4px 9px;flex-wrap:wrap}
-#weekly-cash .cash-period{font-size:14px;color:var(--txt2);font-variant-numeric:tabular-nums;white-space:nowrap}
-#weekly-cash .cash-toggle{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--accent-soft);color:var(--accent)}
-#weekly-cash .cash-toggle::after{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
-#weekly-cash[open] .cash-toggle::after{transform:translateY(2px) rotate(225deg)}
-#weekly-cash .cash-body{padding:0 22px 18px}
-#weekly-cash .card{background:var(--surface2);border-color:transparent}
-@media(hover:hover){#weekly-cash>summary:hover .cash-toggle{color:var(--surface);background:var(--accent)}}
+.yrBreak{display:none}@media(max-width:580px){.yrBreak{display:block;font-size:10px;color:var(--txt3);font-weight:400}}.yearPair{display:grid;grid-template-columns: minmax(0, .85fr) minmax(0, 1.3fr);gap:14px}.yearPair .mini{margin-top:13px;line-height:1.5}.yearPair .scroll{overflow:auto}.yearPair table{width:100%;font-size:14px;margin-top:12px}.yearPair td,.yearPair th{white-space:nowrap;padding:10px 5px}.yearPair th{font-size:12px}.yearPair .plate{min-width:0}@media(max-width:1130px){.yearPair{grid-template-columns:minmax(0,1fr)}}@media(max-width:580px){.yearPair .plate{padding:14px}.yearPair .plate:last-child th:nth-child(2),.yearPair .plate:last-child td:nth-child(2),.yearPair .plate:last-child th:nth-child(3),.yearPair .plate:last-child td:nth-child(3){display:none}.yearPair table{font-size:12.5px}.yearPair th{font-size:11px}.yearPair td,.yearPair th{padding:9px 4px}.yearPair td:first-child,.yearPair th:first-child{position:sticky;left:0;background:var(--panel,var(--bg))}}/* Weekly and annual detail rows in the financial report */
+#financial-report>details{margin-top:14px}
+#year-result .yearPair{padding:0 14px 14px}
+#year-result .yearPair .plate{background:var(--surface2);padding:16px;min-width:0}
+#year-result .yearPair td:first-child{background:var(--surface2)}
+#year-result .yearPair td:first-child,#year-result .yearPair th:first-child{position:static}
+@media(max-width:580px){
+ #year-result .yearPair{padding:0 8px 8px;gap:8px}
+ #year-result .yearPair .plate{padding:12px}
+ #year-result .yearPair td:first-child,#year-result .yearPair th:first-child{white-space:normal}
+}
+:is(#weekly-cash,#year-result){padding:0;scroll-margin-top:16px}
+:is(#weekly-cash,#year-result)>summary{display:grid;grid-template-columns:minmax(0,1fr) auto 30px;gap:16px;padding:16px 22px;border-radius:var(--r-plate);color:var(--txt)}
+:is(#weekly-cash,#year-result) .cash-title{display:flex;align-items:baseline;gap:4px 9px;flex-wrap:wrap}
+:is(#weekly-cash,#year-result) .cash-period{font-size:14px;color:var(--txt2);font-variant-numeric:tabular-nums;white-space:nowrap}
+:is(#weekly-cash,#year-result) .cash-toggle{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--accent-soft);color:var(--accent)}
+:is(#weekly-cash,#year-result) .cash-toggle::after{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+:is(#weekly-cash,#year-result)[open] .cash-toggle::after{transform:translateY(2px) rotate(225deg)}
+:is(#weekly-cash,#year-result) .cash-body{padding:0 22px 18px}
+:is(#weekly-cash,#year-result) .card{background:var(--surface2);border-color:transparent}
+@media(hover:hover){:is(#weekly-cash,#year-result)>summary:hover .cash-toggle{color:var(--surface);background:var(--accent)}}
 @media(max-width:850px){
- #weekly-cash>summary{grid-template-columns:minmax(0,1fr) 30px;gap:6px 12px;padding:15px}
- #weekly-cash .cash-toggle{grid-area:1/2/3/3}
- #weekly-cash .cash-body{padding:0 14px 14px}
- #weekly-cash .cash-period{font-size:13px}
- #weekly-cash .mini{line-height:1.5}
+ :is(#weekly-cash,#year-result)>summary{grid-template-columns:minmax(0,1fr) 30px;gap:6px 12px;padding:15px}
+ :is(#weekly-cash,#year-result) .cash-toggle{grid-area:1/2/3/3}
+ :is(#weekly-cash,#year-result) .cash-body{padding:0 14px 14px}
+ :is(#weekly-cash,#year-result) .cash-period{font-size:13px}
+ :is(#weekly-cash,#year-result) .mini{line-height:1.5}
 }
 </style>
 <style>
@@ -404,7 +413,7 @@ function weeklyCash(K){
   const age=(Date.now()-Date.UTC(parts[2],parts[1]-1,parts[0]))/86400000;
   const status=age>8?'Срез устарел':K.auto_status;
   const cards=[['Поступления',income,'до возвратов'],['Выплаты',out,'подтверждено'],['Изменение кассы',income-out-refund,'возвраты '+fmtR(refund)+' ₽'],['Расчётный остаток',balance,'на '+K.auto_asof]];
-  return '<details id="weekly-cash" class="plate screen">'+
+  return '<details id="weekly-cash" class="plate">'+
     '<summary><span class="cash-title"><strong>Деньги за неделю</strong><span class="cash-period">'+esc(K.auto_period)+'</span></span>'+
     '<span class="mini">'+esc(status)+' · на сверке '+fmtR(review)+' · проверить сроки '+fmtR(terms)+'</span>'+
     '<span class="cash-toggle" aria-hidden="true"></span></summary><div class="cash-body">'+
@@ -423,13 +432,16 @@ function yearlyPanel(K){
     const date=String(v('period')||'').split('.');
     if(!date[1]) return '';
     const title=MONTHS_FULL[Number(date[0])-1]+' '+date[1].slice(-2);
-    return '<tr><td>'+esc(title)+'</td><td>'+cash(v('plan'))+'</td><td>'+cash(v('estimate'))+'</td><td class="b">'+cash(v('gross'))+(num(v('estimate'))>0?'<small class="yrBreak">оценка '+cash(v('estimate'))+'</small>':'')+'</td><td class="acc">'+cash(v('gap'))+'</td></tr>';
+    return '<tr><td>'+esc(title)+'</td><td>'+cash(v('plan'))+'</td><td>'+cash(v('estimate'))+'</td><td class="b">'+cash(v('gross'))+(num(v('plan'))>0?'<small class="yrBreak">график '+cash(v('plan'))+'</small>':'')+(num(v('estimate'))>0?'<small class="yrBreak">оценка '+cash(v('estimate'))+'</small>':'')+'</td><td class="acc">'+cash(v('gap'))+'</td></tr>';
   }).join('');
-  return '<section id="year-result" class="screen"><div class="yearPair">'+
-    '<div class="plate"><span class="kick">P&amp;L и ДДС · '+year+' · ₽</span><div class="scroll"><table><thead><tr><th>Показатель</th><th>Факт</th><th>Прогноз года</th></tr></thead><tbody>'+body+'</tbody></table></div>'+
-    '<div class="mini">Касса с '+(year===2026?'1 июня':'1 января')+' · '+cash(K.annual_opening)+' ₽ на начало, изменение '+cash(K.annual_delta)+' ₽.'+(num(K.annual_fc_gross)==null?' График есть не на весь год.':'')+'</div></div>'+
-    '<div class="plate"><span class="kick">Осталось получить и покрытие расходов · ₽</span><div class="scroll"><table><thead><tr><th>Месяц</th><th>График</th><th>Оценка</th><th>Всего¹</th><th>Не хватает</th></tr></thead><tbody>'+tr+'</tbody></table></div>'+
-    '<div class="mini">¹ Выручка за месяц с НДС, включая факт. Прочерк означает, что графика пока нет. Последняя колонка показывает, сколько ещё нужно получить с НДС для нулевой EBITDA.</div></div></div></section>';
+  return '<details id="year-result" class="plate">'+
+    '<summary><span class="cash-title"><strong>Результат за '+year+' год и прогноз</strong><span class="cash-period">'+(K.auto_asof?'на '+esc(K.auto_asof):'')+'</span></span>'+
+    '<span class="mini">P&amp;L · ДДС · покрытие расходов по месяцам</span>'+
+    '<span class="cash-toggle" aria-hidden="true"></span></summary><div class="yearPair">'+
+    '<div class="plate"><span class="kick">Кассовый P&amp;L и остаток денег · '+year+' · ₽</span><div class="scroll"><table><thead><tr><th>Показатель</th><th>Факт</th><th>Прогноз года</th></tr></thead><tbody>'+body+'</tbody></table></div>'+
+    '<div class="mini">P&amp;L с начала года. ДДС с '+(year===2026?'1 июня':'1 января')+' · '+cash(K.annual_opening)+' ₽ на начало, изменение '+cash(K.annual_delta)+' ₽.'+(num(K.annual_fc_gross)==null?' График есть не на весь год.':'')+'</div></div>'+
+    '<div class="plate"><span class="kick">Прогноз выручки и точка безубыточности · ₽</span><div class="scroll"><table><thead><tr><th>Месяц</th><th>График</th><th>Оценка</th><th>Всего</th><th>До покрытия</th></tr></thead><tbody>'+tr+'</tbody></table></div>'+
+    '<div class="mini">«Всего» — выручка за месяц с НДС. Включает факт, остаток по графику и оценку, которая ещё требует подтверждения. «До покрытия» — сколько выручки с НДС недостаёт до нулевой EBITDA. Прочерк означает, что графика пока нет.</div></div></div></details>';
 }
 function render(D){
   const K=D.K, fm=num(K.feed_month)||9;
@@ -554,7 +566,8 @@ function render(D){
   const wk=(key,dim)=>hasWk&&num(K[key])!=null?`<span class="delta${dim?' dim':''}" title="к срезу на ${fmtD(prev)}">${sign(K[key])} с ${fmtD(prev)}</span>`:'';
 
   const hasFlow=D.W.some(w=>w.inn!=null&&w.out!=null);
-  const n0=hasFlow?1:0, sec=i=>String(i+n0).padStart(2,'0');
+  const asOfWeek=D.W.find(w=>w.cur&&w.inn!=null)?.to;
+  const sec=i=>String(i+1).padStart(2,'0');
   const app=document.getElementById('app');
   app.innerHTML=`
 <header class="top">
@@ -562,20 +575,21 @@ function render(D){
     <div><h1>Финансы фонда</h1><div class="sub">${K.auto_asof?("Кассовая сверка по "+esc(K.auto_asof)):esc(K.asof_label)} · ${esc(K.auto_status || "сверка")}</div></div></div>
   <div class="controls"><button class="chip" id="theme" type="button">Светлая тема</button></div>
 </header>
-${yearlyPanel(K)}
-${hasFlow?`<section class="screen" id="flow"><h2><span class="kick">01</span>История недель · по 22.12.2026</h2>
-  <div class="plate">
-    <div class="ph"><span class="kick" id="flowKick" data-help="flow_week"></span>
-      <div class="seg" role="group" aria-label="Период"><button type="button" data-f="closed" aria-pressed="true">Закрытая неделя</button><button type="button" data-f="cur" aria-pressed="false">На 22.12.26</button></div></div>
+<section class="screen" id="financial-report"><h2><span class="kick">01</span>Финансовые результаты и движение денег</h2>
+${hasFlow?`<div class="plate" id="flow">
+    <strong>Движение денег по календарным неделям</strong>
+    <div class="ph" style="margin-top:12px"><span class="kick" id="flowKick" data-help="flow_week"></span>
+      <div class="seg" role="group" aria-label="Период"><button type="button" data-f="closed" aria-pressed="true">Закрытая неделя</button>${asOfWeek?`<button type="button" data-f="cur" aria-pressed="false">На ${fmtD(asOfWeek)}.${asOfWeek.getUTCFullYear()}</button>`:""}</div></div>
     <div class="grid g4 flow" style="margin-top:14px" id="flowCards"></div>
     <div class="grid flow2" style="margin-top:14px">
       <div class="card soft payers"><span class="kick" data-help="flow_payers">Кто заплатил</span><div id="flowPayers" style="margin-top:6px"></div></div>
       <div class="card soft"><span class="kick" data-help="flow_table">Последние недели</span><div class="scroll" style="margin-top:6px"><table id="flowTable"></table></div></div>
     </div>
     <div class="note" id="flowNote"></div>
-  </div>
-</section>`:''}
+  </div>`:''}
 ${weeklyCash(K)}
+${yearlyPanel(K)}
+</section>
 
 <section class="screen"><h2><span class="kick">${sec(1)}</span>Где фонд сейчас</h2>
   <div class="grid g-hero">
@@ -719,9 +733,11 @@ ${D.W.length&&!hasFlow?`<section class="screen" id="weekly"><h2><span class="kic
   document.addEventListener('visibilitychange',refreshCalendar);
   if(location.hash==='#portfolio'||location.hash==='#payments') requestAnimationFrame(()=>document.querySelector(location.hash)?.scrollIntoView());
   theme(); chart(D); weekly(D); if(hasFlow) flow(D); help();
-  function openWeeklyLink(){
-    const details=document.getElementById('weekly-cash');
-    if(location.hash!=='#weekly-cash'||!details) return;
+  function openReportLink(){
+    const hash=location.hash;
+    if(hash!=='#weekly-cash' && hash!=='#year-result') return;
+    const details=document.getElementById(hash.slice(1));
+    if(!details) return;
     details.open=true;
     requestAnimationFrame(async ()=>{
       const align=()=>details.scrollIntoView({block:'start'});
@@ -733,11 +749,11 @@ ${D.W.length&&!hasFlow?`<section class="screen" id="weekly"><h2><span class="kic
       events.forEach(name=>window.addEventListener(name,cancel,{once:true,passive:true}));
       if(document.fonts) await document.fonts.ready;
       events.forEach(name=>window.removeEventListener(name,cancel));
-      if(!moved && location.hash==='#weekly-cash' && details.open) align();
+      if(!moved && location.hash===hash && details.open) align();
     });
   }
-  window.addEventListener('hashchange',openWeeklyLink);
-  openWeeklyLink();
+  window.addEventListener('hashchange',openReportLink);
+  openReportLink();
 }
 
 function theme(){
