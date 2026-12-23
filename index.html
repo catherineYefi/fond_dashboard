@@ -304,7 +304,7 @@ details.plate>summary:focus-visible{outline:2px solid var(--accent);outline-offs
 #payments .pc-note{font-size:13px;color:var(--txt3);margin:8px 0 0}
 @media(max-width:850px){#payments .sched{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){#payments .row{flex-wrap:wrap;gap:6px}#payments .row .val{white-space:normal}}
-</style>
+.yrBreak{display:none}@media(max-width:580px){.yrBreak{display:block;font-size:10px;color:var(--txt3);font-weight:400}}.yearPair{display:grid;grid-template-columns: minmax(0, .85fr) minmax(0, 1.3fr);gap:14px}.yearPair .mini{margin-top:13px;line-height:1.5}.yearPair .scroll{overflow:auto}.yearPair table{width:100%;font-size:14px;margin-top:12px}.yearPair td,.yearPair th{white-space:nowrap;padding:10px 5px}.yearPair th{font-size:12px}.yearPair .plate{min-width:0}@media(max-width:1130px){.yearPair{grid-template-columns:minmax(0,1fr)}}@media(max-width:580px){.yearPair .plate{padding:14px}.yearPair .plate:last-child th:nth-child(2),.yearPair .plate:last-child td:nth-child(2),.yearPair .plate:last-child th:nth-child(3),.yearPair .plate:last-child td:nth-child(3){display:none}.yearPair table{font-size:12.5px}.yearPair th{font-size:11px}.yearPair td,.yearPair th{padding:9px 4px}.yearPair td:first-child,.yearPair th:first-child{position:sticky;left:0;background:var(--panel,var(--bg))}}</style>
 <style>
 #loader{display:flex;align-items:center;gap:14px;padding:60px 0;color:var(--txt3)}
 #err{display:none;border:1px solid var(--accent-line);background:var(--accent-soft);border-radius:var(--r-card);padding:16px 20px;margin:20px 0}
@@ -389,7 +389,27 @@ function weeklyCash(K){
     '<div style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:12px"><strong>Деньги за неделю · '+esc(K.auto_period)+'</strong>'+
     '<span class="mini">'+esc(status)+' · на сверке '+fmtR(review)+' · проверить сроки '+fmtR(terms)+'</span></div>'+
     '<div class="grid g4">'+cards.map(([label,n,hint],i)=>'<div class="card"><span class="kick">'+label+'</span><div class="big num'+(i===3?' acc':'')+'" style="font-size:clamp(21px,2.15vw,30px);overflow-wrap:anywhere">'+fmtR(n)+' ₽</div><div class="mini" style="margin-top:6px">'+esc(hint)+'</div></div>').join('')+'</div>'+
-    '<div class="mini" style="margin-top:10px">Среда — вторник · Спорные операции исключены. Ниже — модель 2026, '+esc(K.asof_label)+'.</div></section>';
+    '<div class="mini" style="margin-top:10px">Среда — вторник · Спорные операции исключены.</div></section>';
+}
+function yearlyPanel(K){
+  const year=num(K.annual_year);
+  if(!year || num(K.annual_check)!==0 || num(K.annual_cash)==null || Math.abs(num(K.annual_cash)-num(K.auto_balance))>1)
+    return '<div class="plate">Годовые показатели ожидают проверки.</div>';
+  const cash=n=>num(n)==null?'—':fmtR(n);
+  const metrics=[['gross','Выручка с НДС'],['net','Без НДС'],['cost','Расходы'],['ebitda','EBITDA'],['profit','Чистая прибыль'],['cash','Остаток денег']];
+  const body=metrics.map(([k,label])=>'<tr'+(k==='ebitda'||k==='cash'?' class="total"':'')+'><td>'+label+'</td><td class="num">'+cash(K['annual_'+k])+'</td><td class="num acc">'+cash(K['annual_fc_'+k])+'</td></tr>').join('');
+  const tr=Array.from({length:6},(_,i)=>{
+    const v=key=>K['roll_'+i+'_'+key];
+    const date=String(v('period')||'').split('.');
+    if(!date[1]) return '';
+    const title=MONTHS_FULL[Number(date[0])-1]+' '+date[1].slice(-2);
+    return '<tr><td>'+esc(title)+'</td><td>'+cash(v('plan'))+'</td><td>'+cash(v('estimate'))+'</td><td class="b">'+cash(v('gross'))+(num(v('estimate'))>0?'<small class="yrBreak">оценка '+cash(v('estimate'))+'</small>':'')+'</td><td class="acc">'+cash(v('gap'))+'</td></tr>';
+  }).join('');
+  return '<section id="year-result" class="screen"><div class="yearPair">'+
+    '<div class="plate"><span class="kick">P&amp;L и ДДС · '+year+' · ₽</span><div class="scroll"><table><thead><tr><th>Показатель</th><th>Факт</th><th>Прогноз года</th></tr></thead><tbody>'+body+'</tbody></table></div>'+
+    '<div class="mini">Касса с '+(year===2026?'1 июня':'1 января')+' · '+cash(K.annual_opening)+' ₽ на начало, изменение '+cash(K.annual_delta)+' ₽.'+(num(K.annual_fc_gross)==null?' График есть не на весь год.':'')+'</div></div>'+
+    '<div class="plate"><span class="kick">Осталось получить и покрытие расходов · ₽</span><div class="scroll"><table><thead><tr><th>Месяц</th><th>График</th><th>Оценка</th><th>Всего¹</th><th>Не хватает</th></tr></thead><tbody>'+tr+'</tbody></table></div>'+
+    '<div class="mini">¹ Выручка за месяц с НДС, включая факт. Прочерк означает, что графика пока нет. Последняя колонка показывает, сколько ещё нужно получить с НДС для нулевой EBITDA.</div></div></div></section>';
 }
 function render(D){
   const K=D.K, fm=num(K.feed_month)||9;
@@ -519,14 +539,15 @@ function render(D){
   app.innerHTML=`
 <header class="top">
   <div class="brand"><span class="logo"><span class="a"></span><span class="l"></span><span class="b"></span></span>
-    <div><h1>Финансы фонда</h1><div class="sub">${K.auto_asof?("Кассовая сверка по "+esc(K.auto_asof)):esc(K.asof_label)} · план 2026</div></div></div>
+    <div><h1>Финансы фонда</h1><div class="sub">${K.auto_asof?("Кассовая сверка по "+esc(K.auto_asof)):esc(K.asof_label)} · ${esc(K.auto_status || "сверка")}</div></div></div>
   <div class="controls"><button class="chip" id="theme" type="button">Светлая тема</button></div>
 </header>
 ${weeklyCash(K)}
-${hasFlow?`<section class="screen" id="flow"><h2><span class="kick">01</span>Недели модели · ${esc(K.asof_label)}</h2>
+${yearlyPanel(K)}
+${hasFlow?`<section class="screen" id="flow"><h2><span class="kick">01</span>История недель · по 22.12.2026</h2>
   <div class="plate">
     <div class="ph"><span class="kick" id="flowKick" data-help="flow_week"></span>
-      <div class="seg" role="group" aria-label="Период"><button type="button" data-f="closed" aria-pressed="true">Закрытая неделя</button><button type="button" data-f="cur" aria-pressed="false">На дату модели</button></div></div>
+      <div class="seg" role="group" aria-label="Период"><button type="button" data-f="closed" aria-pressed="true">Закрытая неделя</button><button type="button" data-f="cur" aria-pressed="false">На 22.12.26</button></div></div>
     <div class="grid g4 flow" style="margin-top:14px" id="flowCards"></div>
     <div class="grid flow2" style="margin-top:14px">
       <div class="card soft payers"><span class="kick" data-help="flow_payers">Кто заплатил</span><div id="flowPayers" style="margin-top:6px"></div></div>
@@ -578,7 +599,7 @@ ${D.W.length&&!hasFlow?`<section class="screen" id="weekly"><h2><span class="kic
   </div>
 </section>`:''}
 
-<section class="screen"><h2><span class="kick">${sec(D.W.length&&!hasFlow?3:2)}</span>Год 2026 — где мы относительно плана</h2>
+<section class="screen"><h2><span class="kick">${sec(D.W.length&&!hasFlow?3:2)}</span>Детализация 2026 · план и результат</h2>
   <div class="grid g2">
     <div class="plate"><span class="kick" data-help="streams">Три потока выручки · gross</span>
       <div class="scroll"><table><thead><tr><th>Поток</th><th>План год</th><th><span data-help="fact_ytd">Факт</span></th><th><span data-help="fc">Прогноз 31.12</span></th></tr></thead><tbody>
@@ -691,7 +712,7 @@ function chart(D){
   const K=D.K, fm=num(K.feed_month)||9, M=D.M.slice().sort((a,b)=>a.m-b.m);
   const cum=a=>a.reduce((acc,v)=>{acc.push((acc.length?acc[acc.length-1]:0)+(v||0));return acc},[]);
   const build=(pk,fk)=>{const plan=M.map(r=>r[pk]||0), fact=M.filter(r=>r.m<=fm).map(r=>r[fk]||0);
-    const P=cum(plan), F=cum(fact); const FC=cum(fact.concat(plan.slice(fm))).slice(fm-1); return {P,F,FC};};
+    const P=cum(plan), F=cum(fact); const FC=cum(fact.concat(plan.slice(fm))).slice(fm-1); const forecast=num(K[pk==='ep'?'fc_ebitda':'fc_gross']); if(FC.length&&forecast!=null)FC[FC.length-1]=forecast; return {P,F,FC};};
   const cfg={ebitda:{...build('ep','ef'),kick:'Траектория · EBITDA нарастающим, точка А → точка Б',unit:v=>fmtM(v)},
              rev:{...build('rp','rf'),kick:'Траектория · выручка gross нарастающим, точка А → точка Б',unit:v=>fmtM(v)}};
   const x0=60,x1=1080,y0=250,yTop=90,step=(x1-x0)/11,x=i=>x0+i*step;
@@ -711,7 +732,7 @@ function chart(D){
     document.getElementById('ay0').textContent=fmtM(lo).replace(',00',''); document.getElementById('ay1').textContent=fmtM(lo+rng/2).replace(',00',''); document.getElementById('ay2').textContent=fmtM(hi).replace(',00','');
     document.getElementById('chartKick').textContent=d.kick;
     const dev=d.F[i1]-d.P[i1], rest=d.P[11]-d.P[i1], decShare=M[11][m==='ebitda'?'ep':'rp'];
-    document.getElementById('chartNote').textContent=`Факт на сегодня — ${d.unit(d.F[i1])} против ${d.unit(d.P[i1])} по плану к концу ${MONTHS[i1]}: ${dev>=0?'опережение':'отставание'} ${fmtM(Math.abs(dev))}. До конца года план добавляет ${fmtM(rest)}; декабрь один даёт ${fmtM(decShare)}.`;
+    document.getElementById('chartNote').textContent='Факт по итогам '+MONTHS[i1]+' · '+d.unit(d.F[i1])+' при плане '+d.unit(d.P[i1])+'. '+(fm===12?'Год закрыт.':'Прогноз на декабрь с учётом оставшихся платежей · '+d.unit(d.FC[d.FC.length-1])+'.');
     document.querySelectorAll('.seg button[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m?'true':'false'));}
   document.querySelectorAll('.seg button[data-m]').forEach(b=>b.addEventListener('click',()=>draw(b.dataset.m)));
   draw('ebitda');
@@ -781,14 +802,14 @@ const HELP={
  rec_deferred:['Оплачено, но не отработано','Отложенная выручка: клиенты заплатили вперёд, а услуга ещё не оказана. По сути — обязательство фонда перед клиентами.','Срез признания от бухгалтерии: поступило − признано по каждому клиенту. Обновляется раз в месяц.','лист «Признание»; ключ rec_deferred'],
  streams:['Три потока выручки','Выручка фонда складывается из подписки акселерации, мастермайндов и дивидендов. Gross — с НДС, как пришло на счёт.','Факт — по кассе с начала года; план — модель 2026.','P&L, строки 8, 9, 16'],
  fact_ytd:['Факт с начала года','Деньги, фактически пришедшие с 1 января по дату фида, включая текущий месяц.','Кассовый принцип: месяц оплаты, не месяц оказания услуги.','P&L, колонка D'],
- fc:['Прогноз на 31.12','Ожидаемый итог года при выполнении плана оставшихся месяцев.','Факт закрытых месяцев + план открытых. Текущий месяц берётся планом целиком, чтобы не удваивать.','ключи fc_*'],
+ fc:['Прогноз на 31.12','Расчёт по фактическим операциям и остатку графика.','Из графика вычтены поступления и выплаты по тем же основаниям. Без графика на будущие месяцы годовой прогноз остаётся пустым.','ключи fc_*'],
  result:['Результат','Прибыль фонда с начала года: EBITDA и чистая прибыль после налога.','','P&L, строки 31 и 34'],
  ebitda:['EBITDA','Операционная прибыль: выручка без НДС минус все расходы, до налога на прибыль.','Кассовый P&L с начала года. «К графику» — сравнение с планом на конец последнего закрытого месяца.','P&L!D31; ключ ebitda_fact'],
  np:['Чистая прибыль','EBITDA минус налог на прибыль 25 % (ОСНО).','Налог считается от накопленной EBITDA; НДС прибыль не уменьшает.','P&L!D34; ключ np_fact'],
  margin:['Рентабельность EBITDA','Какая доля выручки без НДС остаётся фонду после всех расходов.','EBITDA ÷ выручка net.','ключ ebitda_margin_fact'],
  exp:['Расходы','Все расходы фонда с начала года без НДС и налога на прибыль: команда, подрядчики, трекеры, сервисы, прямые расходы событий.','Факт — по выписке, помесячно; план — бюджет 2026.','P&L, строки 22–29; лист «ФАКТ_Расходы»'],
  tr_nosub:['Трекинг без подписки','Трекеры работают с компаниями, которые подписку уже не платят (сделка, опцион, валютный контур). Это инвестиция в портфель, а не расход акселерации.','Сумма ставок трекеров по таким компаниям в месяц.','лист «Трекеры», строка «без подписочной выручки»'],
- cash_eoy:['Остаток на 31.12','Сколько денег будет на счетах в конце года, если план оставшихся месяцев исполнится.','Деньги сейчас + план поступлений − план выплат, включая налоги.','ДДС!M26; ключ cash_eoy'],
+ cash_eoy:['Остаток на 31.12','Расчётный остаток 2026 года с учётом открытых платежей и резерва.','Деньги сейчас + план поступлений − план выплат, включая налоги.','ДДС!M27, ключ cash_eoy'],
  traj:['Траектория года','Нарастающим итогом: факт (сплошная), план (пунктир), прогноз до конца года. Точка А — где мы сейчас, точка Б — цель года.','Помесячные план и факт из P&L, суммируются с января.','фид M'],
  wk_dyn:['Динамика по неделям','Рабочий блок для команды: касса, выручка и EBITDA по неделям, сдвиг на любую неделю назад.','Разность нарастающих итогов между соседними воскресеньями.','лист «Недели»; фид W'],
  wk_chart:['График недель','Столбики — приращение за неделю; выбранная неделя — медная; контур — текущая, незакрытая.','','лист «Недели»'],
