@@ -723,7 +723,18 @@ ${D.W.length&&!hasFlow?`<section class="screen" id="weekly"><h2><span class="kic
     const details=document.getElementById('weekly-cash');
     if(location.hash!=='#weekly-cash'||!details) return;
     details.open=true;
-    requestAnimationFrame(()=>details.scrollIntoView({block:'start'}));
+    requestAnimationFrame(async ()=>{
+      const align=()=>details.scrollIntoView({block:'start'});
+      align();
+      // The mobile history table can change height when the web fonts arrive.
+      let moved=false;
+      const cancel=()=>{moved=true;};
+      const events=['touchmove','wheel','keydown','pointerdown'];
+      events.forEach(name=>window.addEventListener(name,cancel,{once:true,passive:true}));
+      if(document.fonts) await document.fonts.ready;
+      events.forEach(name=>window.removeEventListener(name,cancel));
+      if(!moved && location.hash==='#weekly-cash' && details.open) align();
+    });
   }
   window.addEventListener('hashchange',openWeeklyLink);
   openWeeklyLink();
