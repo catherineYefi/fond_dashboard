@@ -444,7 +444,7 @@ function yearlyPanel(K){
     '<div class="mini">«Всего» — выручка за месяц с НДС. Включает факт, остаток по графику и оценку, которая ещё требует подтверждения. «До покрытия» — сколько выручки с НДС недостаёт до нулевой EBITDA. Прочерк означает, что графика пока нет.</div></div></div></details>';
 }
 function render(D){
-  const K=D.K, fm=num(K.feed_month)||9;
+  const K=D.K, fm=num(K.feed_month)??0;
   const cash=num(K.cash_calc), free=num(K.cash_free), oblig=num(K.oblig_total);
   const gp=num(K.gross_plan), gf=num(K.gross_fact), ptd=num(K.plan_todate_gross), ep=num(K.ebitda_plan), ef=num(K.ebitda_fact), etd=num(K.plan_todate_ebitda);
   const pct=(a,b)=>b?Math.max(0,Math.min(100,a/b*100)):0;
@@ -533,9 +533,7 @@ function render(D){
   }
   const calendar=new Intl.DateTimeFormat('en-US',{timeZone:'Europe/Moscow',year:'numeric',month:'numeric'});
   function moscowMonth(){
-    const parts=calendar.formatToParts(new Date());
-    const field=k=>Number(parts.find(p=>p.type===k).value);
-    return field('year')*12+field('month')-1;
+    const [d,m,y]=String(K.asof_date).split('.').map(Number);return y*12+m-1;
   }
   function paymentMonths(base){
     return [0,1,2].map(i=>{
@@ -545,8 +543,8 @@ function render(D){
       const planned=items.filter(p=>p.kind!=='estimate'),est=items.filter(p=>p.kind==='estimate');
       const labels={paid:'оплачено',review:'пересчёт',invoice:'счёт',contract:'по договору'};
       const list=rows=>rows.map(p=>`<div class="li"><span>${esc(p.name)}${labels[p.kind]?'<small>'+labels[p.kind]+'</small>':''}</span><span class="num">${fmtR(p.amount)}</span></div>`).join('');
-      const head=`<div class="mh"><span class="kick">${MONTHS_FULL[m-1]} ${y}</span><span class="big num">${items.length?fmtM(sum(items)):'—'}</span></div>`;
-      const split=est.length?`<div class="pc-est">Из них прогноз · ${fmtM(sum(est))}</div>${list(est)}`:'';
+      const head=`<div class="mh"><span class="kick">${MONTHS_FULL[m-1]} ${y}</span><span class="big num">К оплате ${fmtM(K['roll_'+i+'_plan'])}</span></div>`;
+      const split=est.length?`<div class="pc-est">Дополнительно в прогнозе · ${fmtM(sum(est))}</div>${list(est)}`:'';
       return `<div class="month">${head}${items.length?list(planned)+split:'<div class="note">График пока не заполнен</div>'}</div>`;
     }).join('');
   }
@@ -602,7 +600,7 @@ ${yearlyPanel(K)}
     <div class="grid" style="grid-template-rows:auto 1fr">
       <div class="card"><span class="kick" data-help="div">Дивидендный поток</span>
         <div class="big num">${fmtR(K.div_year)} ₽${num(K.options_signed)>0?`<span class="delta">${fmtR(K.options_signed)} опцион подписан</span>`:''}</div>
-        <div class="mini" style="margin-top:6px">за 2026 · первый поток — после закрытия опционов</div>
+        <div class="mini" style="margin-top:6px">за ${num(K.annual_year)} · первый поток — после закрытия опционов</div>
         <div class="row" style="margin-top:8px"><span class="lbl"><i class="st full acc"></i>Опцион подписан</span><span class="val">${fmtR(K.options_signed)}${K.options_signed_names?' · '+esc(K.options_signed_names):''}</span></div>
         <div class="row"><span class="lbl"><i class="st half acc"></i>В подписании</span><span class="val">${fmtR(K.options_pending)}</span></div>
         <div class="row"><span class="lbl"><i class="st"></i>Даёт дивиденды</span><span class="val">${fmtR(K.options_paying)}</span></div></div>
@@ -633,7 +631,7 @@ ${D.W.length&&!hasFlow?`<section class="screen" id="weekly"><h2><span class="kic
   </div>
 </section>`:''}
 
-<section class="screen"><h2><span class="kick">${sec(D.W.length&&!hasFlow?3:2)}</span>Детализация 2026 · план и результат</h2>
+<section class="screen"><h2><span class="kick">${sec(D.W.length&&!hasFlow?3:2)}</span>Детализация ${num(K.annual_year)} · ${gp==null?'план не утверждён':'план и результат'}</h2>
   <div class="grid g2">
     <div class="plate"><span class="kick" data-help="streams">Три потока выручки · gross</span>
       <div class="scroll"><table><thead><tr><th>Поток</th><th>План год</th><th><span data-help="fact_ytd">Факт</span></th><th><span data-help="fc">Прогноз 31.12</span></th></tr></thead><tbody>
@@ -643,11 +641,11 @@ ${D.W.length&&!hasFlow?`<section class="screen" id="weekly"><h2><span class="kic
         <tr class="total"><td>Итого gross</td><td>${fmtM(gp)}</td><td style="color:var(--accent)">${fmtM(gf)}</td><td>${fmtM(K.fc_gross)}</td></tr>
         <tr><td class="muted">без НДС</td><td class="muted">${fmtM(K.net_plan)}</td><td class="muted">${fmtM(K.net_fact)}</td><td class="muted">${fmtM(K.fc_net)}</td></tr>
       </tbody></table></div>
-      <div class="bar"><i style="width:${pct(gf,gp)}%"></i><b style="left:${pct(ptd,gp)}%"></b></div>
-      <div class="legend"><span><i style="background:var(--bar-fact)"></i>факт ${Math.round(pct(gf,gp))} % годового плана</span><span><i style="background:var(--accent)"></i>по графику к концу ${MONTHS[fm-1]} — ${Math.round(pct(ptd,gp))} %</span>${hasWk&&num(K.wk_rev_delta)!=null?`<span>с ${fmtD(prev)} — <b style="color:var(--txt2)">${sign(K.wk_rev_delta)}</b></span>`:''}<span class="delta" style="margin-left:auto">${sign(gf-ptd)} к графику</span></div></div>
+      ${gp!=null && fm>0 ? `<div class="bar"><i style="width:${pct(gf,gp)}%"></i><b style="left:${pct(ptd,gp)}%"></b></div>
+      <div class="legend"><span><i style="background:var(--bar-fact)"></i>факт ${Math.round(pct(gf,gp))} % годового плана</span><span><i style="background:var(--accent)"></i>по графику к концу ${MONTHS[fm-1]} — ${Math.round(pct(ptd,gp))} %</span>${hasWk&&num(K.wk_rev_delta)!=null?`<span>с ${fmtD(prev)} — <b style="color:var(--txt2)">${sign(K.wk_rev_delta)}</b></span>`:''}<span class="delta" style="margin-left:auto">${sign(gf-ptd)} к графику</span></div>` : ''}</div>
     <div class="plate"><span class="kick" data-help="result">Результат</span>
       <div class="grid g2" style="margin-top:10px">
-        <div><div class="mini" data-help="ebitda">EBITDA · факт</div><div class="big num acc">${fmtM(ef)}</div><div class="mini">план ${fmtM(ep).replace(' М','')} · прогноз ${fmtM(K.fc_ebitda).replace(' М','')}<span class="delta">${sign(ef-etd)} к графику</span>${wk('wk_ebitda_delta',true)}</div></div>
+        <div><div class="mini" data-help="ebitda">EBITDA · факт</div><div class="big num acc">${fmtM(ef)}</div><div class="mini">план ${fmtM(ep).replace(' М','')} · прогноз ${fmtM(K.fc_ebitda).replace(' М','')}${etd!=null && fm>0 ? `<span class="delta">${sign(ef-etd)} к графику</span>` : ''}${wk('wk_ebitda_delta',true)}</div></div>
         <div><div class="mini" data-help="np">Чистая прибыль · факт</div><div class="big num">${fmtM(K.np_fact)}</div><div class="mini">план ${fmtM(K.np_plan).replace(' М','')} · прогноз ${fmtM(K.fc_np).replace(' М','')}</div></div></div>
       <div class="row" style="margin-top:14px"><span class="lbl" data-help="margin">Рентабельность EBITDA от net</span><span class="val">${fmtPct(K.ebitda_margin_fact)}</span></div>
       <div class="row"><span class="lbl" data-help="exp">Расходы факт · план</span><span class="val">${fmtM(K.exp_fact)} · ${fmtM(K.exp_plan)}</span></div>
@@ -662,7 +660,7 @@ ${D.W.length&&!hasFlow?`<section class="screen" id="weekly"><h2><span class="kic
       <g id="months"></g><path class="gap" id="gap"/><polyline class="plan" id="plan"/><polyline class="fact" id="fact"/><polyline class="fc" id="fc"/>
       <circle class="dotA" r="5" id="dotA"/><circle class="dotB" r="6" id="dotB"/><text id="lblA" text-anchor="middle"></text><text id="lblB" text-anchor="end"></text>
     </svg></div>
-    <div class="legend"><span><i style="background:var(--bar-fact)"></i>факт</span><span><i style="background:var(--dim2)"></i>план</span><span><i style="background:var(--accent)"></i>прогноз</span><span><i style="background:var(--accent-soft);height:10px"></i>отклонение от плана на сегодня</span></div>
+    <div class="legend"><span><i style="background:var(--bar-fact)"></i>факт</span><span><i style="background:var(--dim2)"></i>план</span><span><i style="background:var(--accent)"></i>прогноз</span><span><i style="background:var(--accent-soft);height:10px"></i>отклонение за закрытые месяцы</span></div>
     <div class="note" id="chartNote"></div>
   </div>
   ${D.W.length&&hasFlow?`<details class="plate" style="margin-top:14px" id="weekly">
@@ -764,10 +762,13 @@ function theme(){
 }
 
 function chart(D){
-  const K=D.K, fm=num(K.feed_month)||9, M=D.M.slice().sort((a,b)=>a.m-b.m);
+  if(!num(D.K.feed_month)||num(D.K.gross_plan)==null||num(D.K.fc_ebitda)==null){
+    document.getElementById('chartNote').closest('.plate').hidden=true; return;
+  }
+  const K=D.K, fm=num(K.feed_month)??0, M=D.M.slice().sort((a,b)=>a.m-b.m);
   const cum=a=>a.reduce((acc,v)=>{acc.push((acc.length?acc[acc.length-1]:0)+(v||0));return acc},[]);
   const build=(pk,fk)=>{const plan=M.map(r=>r[pk]||0), fact=M.filter(r=>r.m<=fm).map(r=>r[fk]||0);
-    const P=cum(plan), F=cum(fact); const FC=cum(fact.concat(plan.slice(fm))).slice(fm-1); const forecast=num(K[pk==='ep'?'fc_ebitda':'fc_gross']); if(FC.length&&forecast!=null)FC[FC.length-1]=forecast; return {P,F,FC};};
+    const P=cum(plan), F=cum(fact); const FC=fm<12?[F[fm-1],null]:[]; const forecast=num(K[pk==='ep'?'fc_ebitda':'fc_gross']); if(FC.length&&forecast!=null)FC[FC.length-1]=forecast; return {P,F,FC};};
   const cfg={ebitda:{...build('ep','ef'),kick:'Траектория · EBITDA нарастающим, точка А → точка Б',unit:v=>fmtM(v)},
              rev:{...build('rp','rf'),kick:'Траектория · выручка gross нарастающим, точка А → точка Б',unit:v=>fmtM(v)}};
   const x0=60,x1=1080,y0=250,yTop=90,step=(x1-x0)/11,x=i=>x0+i*step;
@@ -776,7 +777,7 @@ function chart(D){
   function draw(m){const d=cfg[m]; const all=d.P.concat(d.F,d.FC); const st=5e6; const lo=Math.floor(Math.min(0,...all)/st)*st, hi=Math.ceil(Math.max(...all)/st)*st; const rng=(hi-lo)||1;
     const y=v=>y0-((v-lo)/rng)*(y0-yTop); const pts=a=>a.map((v,i)=>`${x(i)},${y(v)}`).join(' ');
     document.getElementById('plan').setAttribute('points',pts(d.P)); document.getElementById('fact').setAttribute('points',pts(d.F));
-    document.getElementById('fc').setAttribute('points',d.FC.map((v,i)=>`${x(fm-1+i)},${y(v)}`).join(' '));
+    document.getElementById('fc').setAttribute('points',d.FC.map((v,i)=>`${x(i===0?fm-1:11)},${y(v)}`).join(' '));
     const i1=fm-1, i0=Math.max(0,i1-2); let p=`M${x(i0)},${y(d.F[i0])}`;
     for(let i=i0;i<=i1;i++) p+=` L${x(i)},${y(d.F[i])}`; for(let i=i1;i>=i0;i--) p+=` L${x(i)},${y(d.P[i])}`;
     document.getElementById('gap').setAttribute('d',p+' Z');
@@ -855,16 +856,16 @@ const HELP={
  cash_free:['Свободно после обязательств','Сколько останется, если из денег на счетах вычесть ближайшие обязательные платежи: НДС, налог на прибыль, неисполненные заявки.','Деньги на счетах − сумма обязательств из списка выше.','ключ cash_free = cash_calc − oblig_total'],
  div:['Дивидендный поток','Доход фонда от долей в портфельных компаниях (опционы). Пока ноль: первый опцион подписан, выплат ещё не было.','Фактические дивиденды за год.','ключи div_year, options_*'],
  rec_deferred:['Оплачено, но не отработано','Отложенная выручка: клиенты заплатили вперёд, а услуга ещё не оказана. По сути — обязательство фонда перед клиентами.','Срез признания от бухгалтерии: поступило − признано по каждому клиенту. Обновляется раз в месяц.','лист «Признание»; ключ rec_deferred'],
- streams:['Три потока выручки','Выручка фонда складывается из подписки акселерации, мастермайндов и дивидендов. Gross — с НДС, как пришло на счёт.','Факт — по кассе с начала года; план — модель 2026.','P&L, строки 8, 9, 16'],
+ streams:['Три потока выручки','Выручка фонда складывается из подписки акселерации, мастермайндов и дивидендов. Gross — с НДС, как пришло на счёт.','Факт — по кассе с начала года; план — годовая модель.','P&L, строки 8, 9, 16'],
  fact_ytd:['Факт с начала года','Деньги, фактически пришедшие с 1 января по дату фида, включая текущий месяц.','Кассовый принцип: месяц оплаты, не месяц оказания услуги.','P&L, колонка D'],
  fc:['Прогноз на 31.12','Расчёт по фактическим операциям и остатку графика.','Из графика вычтены поступления и выплаты по тем же основаниям. Без графика на будущие месяцы годовой прогноз остаётся пустым.','ключи fc_*'],
  result:['Результат','Прибыль фонда с начала года: EBITDA и чистая прибыль после налога.','','P&L, строки 31 и 34'],
  ebitda:['EBITDA','Операционная прибыль: выручка без НДС минус все расходы, до налога на прибыль.','Кассовый P&L с начала года. «К графику» — сравнение с планом на конец последнего закрытого месяца.','P&L!D31; ключ ebitda_fact'],
  np:['Чистая прибыль','EBITDA минус налог на прибыль 25 % (ОСНО).','Налог считается от накопленной EBITDA; НДС прибыль не уменьшает.','P&L!D34; ключ np_fact'],
  margin:['Рентабельность EBITDA','Какая доля выручки без НДС остаётся фонду после всех расходов.','EBITDA ÷ выручка net.','ключ ebitda_margin_fact'],
- exp:['Расходы','Все расходы фонда с начала года без НДС и налога на прибыль: команда, подрядчики, трекеры, сервисы, прямые расходы событий.','Факт — по выписке, помесячно; план — бюджет 2026.','P&L, строки 22–29; лист «ФАКТ_Расходы»'],
+ exp:['Расходы','Все расходы фонда с начала года без НДС и налога на прибыль: команда, подрядчики, трекеры, сервисы, прямые расходы событий.','Факт — по выписке, помесячно; план — годовой бюджет.','P&L, строки 22–29; лист «ФАКТ_Расходы»'],
  tr_nosub:['Трекинг без подписки','Трекеры работают с компаниями, которые подписку уже не платят (сделка, опцион, валютный контур). Это инвестиция в портфель, а не расход акселерации.','Сумма ставок трекеров по таким компаниям в месяц.','лист «Трекеры», строка «без подписочной выручки»'],
- cash_eoy:['Остаток на 31.12','Расчётный остаток 2026 года с учётом открытых платежей и резерва.','Деньги сейчас + план поступлений − план выплат, включая налоги.','ДДС!M27, ключ cash_eoy'],
+ cash_eoy:['Остаток на 31.12','Расчётный остаток отчётного года с учётом открытых платежей и резерва.','Деньги сейчас + план поступлений − план выплат, включая налоги.','ДДС!M27, ключ cash_eoy'],
  traj:['Траектория года','Нарастающим итогом: факт (сплошная), план (пунктир), прогноз до конца года. Точка А — где мы сейчас, точка Б — цель года.','Помесячные план и факт из P&L, суммируются с января.','фид M'],
  wk_dyn:['Динамика по неделям','Рабочий блок для команды: касса, выручка и EBITDA по неделям, сдвиг на любую неделю назад.','Разность нарастающих итогов между соседними воскресеньями.','лист «Недели»; фид W'],
  wk_chart:['График недель','Столбики — приращение за неделю; выбранная неделя — медная; контур — текущая, незакрытая.','','лист «Недели»'],
@@ -873,7 +874,7 @@ const HELP={
  aks_contrib:['Вклад после трекеров и ЦК','Что остаётся от подписки после оплаты трекеров и центра компетенций — до фикса команды.','Подписка без НДС − трекеры − ЦК. Ниже — фикс команды в месяц и результат.','лист «Контур»; ключи aks_contrib, aks_fixed, aks_result'],
  aks_be:['Безубыточность без ММ','Сколько платящих компаний нужно, чтобы подписка покрывала всю команду без выручки от мастермайндов.','Фикс команды ÷ вклад одной компании, округлено вверх.','Контур!D119; ключ aks_be_clients'],
  portfolio:['Портфель клиентов','Выберите статус или найдите компанию по названию и фамилии. Нажмите на строку, чтобы увидеть тариф, трекера и график за три месяца.','Справа показана первая сумма в окне графика, включая уже оплаченные взносы. Суммы к пересчёту остаются в графике платежей.','Портфель и график · CL, PS и PX'],
- sched:['План по клиентам','Текущий месяц и два следующих по Москве. Включены уже оплаченные суммы и счета по месяцу платежа. Общая цель продаж сюда не входит.','Предварительные суммы выделены отдельно. Пустой месяц означает, что график ещё не внесён.','Портфель и график · PS и PX'],
+ sched:['План по клиентам','Месяц среза и два следующих. В заголовке остаток к оплате. Уже оплаченные суммы показаны в списке для сверки. Общая цель продаж сюда не входит.','Предварительные суммы выделены отдельно. Пустой месяц означает, что график ещё не внесён.','Портфель и график · PS и PX'],
  rec_earned:['Отработано · признание','Сколько из полученных денег фонд уже отработал (признал выручкой) по акту бухгалтерии — против всего, что пришло по акселерации за год.','Срез признания от бухгалтерии на последнюю отчётную дату.','лист «Признание»; ключи rec_earned_ytd, aks_cash_ytd'],
  ev_collected:['Выручка события','Оплаты за конкретный выезд во всех каналах и месяцах с учётом возвратов. В месячной кассе каждая оплата остаётся на дате движения денег.','Гости, разборы и организационные взносы.','Финрезультат ММ_Декабрь · строки 5–8'],
  ev_last:['Маржинальный вклад','Вклад мастермайнда до налога на прибыль. Постоянные расходы команды и трекеров учитываются в общей модели.','Из выручки без НДС вычитаем прямые расходы. Маржа равна вкладу, делённому на выручку без НДС.','Финрезультат ММ_Декабрь · строки 9–15'],
